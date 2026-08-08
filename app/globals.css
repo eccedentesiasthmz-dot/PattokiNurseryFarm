@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+:root {
+  --color-primary: #0e3b2e;
+  --color-secondary: #3e7c41;
+  --color-accent: #d4af37;
+  --color-background: #f8f8f5;
+  --color-text: #222222;
+  --color-primary-soft: #1a5240;
+  --color-secondary-soft: #5a9a5d;
+  --color-accent-soft: #e8c96a;
+  --color-muted: #6b7269;
+  --color-border: rgba(14, 59, 46, 0.12);
+  --color-glass: rgba(248, 248, 245, 0.72);
+  --shadow-soft: 0 10px 40px rgba(14, 59, 46, 0.08);
+  --shadow-lift: 0 20px 50px rgba(14, 59, 46, 0.14);
+}
+
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-secondary: var(--color-secondary);
+  --color-accent: var(--color-accent);
+  --color-background: var(--color-background);
+  --color-foreground: var(--color-text);
+  --color-primary-soft: var(--color-primary-soft);
+  --color-secondary-soft: var(--color-secondary-soft);
+  --color-accent-soft: var(--color-accent-soft);
+  --color-muted: var(--color-muted);
+  --color-border: var(--color-border);
+  --color-glass: var(--color-glass);
+  --font-heading: var(--font-playfair);
+  --font-sans: var(--font-inter);
+  --shadow-soft: var(--shadow-soft);
+  --shadow-lift: var(--shadow-lift);
+}
+
+html {
+  scroll-behavior: auto;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(212, 175, 55, 0.35);
+  color: var(--color-primary);
+}
+
+.font-heading {
+  font-family: var(--font-playfair), Georgia, serif;
+}
+
+.glass {
+  background: var(--color-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: var(--shadow-soft);
+}
+
+.section-padding {
+  padding-block: clamp(4.5rem, 8vw, 7.5rem);
+}
+
+.container-premium {
+  width: min(1200px, calc(100% - 2rem));
+  margin-inline: auto;
+}
+
+@media (min-width: 768px) {
+  .container-premium {
+    width: min(1200px, calc(100% - 4rem));
+  }
+}
+
+/* Custom cursor — desktop only via JS class on html */
+html.has-custom-cursor,
+html.has-custom-cursor * {
+  cursor: none !important;
+}
+
+/* Hide default Swiper pagination bullets styling overrides in components */
+.swiper-pagination-bullet {
+  background: var(--color-primary) !important;
+  opacity: 0.35 !important;
+}
+
+.swiper-pagination-bullet-active {
+  background: var(--color-accent) !important;
+  opacity: 1 !important;
+}
+
+@keyframes dash-move {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.animate-dash {
+  animation: dash-move 3s linear infinite;
+}
+
+.animate-dash-slow {
+  animation: dash-move 4s linear infinite;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

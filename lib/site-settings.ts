@@ -1,0 +1,128 @@
+import { prisma } from "@/lib/prisma";
+import { siteConfig } from "@/constants/site";
+import { heroContent, aboutContent } from "@/constants/content";
+import {
+  banksToText,
+  defaultBanks,
+  defaultSocials,
+  parseJsonArray,
+  type BankAccount,
+  type SocialLink,
+} from "@/lib/cms-types";
+
+export type ResolvedSiteSettings = {
+  siteName: string;
+  tagline: string;
+  description: string;
+  phone: string;
+  phoneHref: string;
+  whatsapp: string;
+  whatsappHref: string;
+  email: string;
+  emailHref: string;
+  address: string;
+  mapEmbedUrl: string;
+  hoursWeekdays: string;
+  hoursSunday: string;
+  heroHeading: string;
+  heroSubheading: string;
+  heroImage: string;
+  aboutTitle: string;
+  aboutBody: string;
+  shippingFee: string;
+  socials: SocialLink[];
+  bankAccounts: BankAccount[];
+  bankDetails: string;
+  raw: Record<string, string>;
+};
+
+export function defaultSiteSettings(): Record<string, string> {
+  const socials = defaultSocials();
+  const banks = defaultBanks();
+  return {
+    siteName: siteConfig.name,
+    tagline: siteConfig.tagline,
+    description: siteConfig.description,
+    phone: siteConfig.contact.phone,
+    phoneHref: siteConfig.contact.phoneHref,
+    whatsapp: siteConfig.contact.whatsapp,
+    whatsappHref: siteConfig.contact.whatsappHref,
+    email: siteConfig.contact.email,
+    emailHref: siteConfig.contact.emailHref,
+    address: siteConfig.location.address,
+    mapEmbedUrl: siteConfig.location.mapEmbedUrl,
+    hoursWeekdays: siteConfig.hours.weekdays,
+    hoursSunday: siteConfig.hours.sunday,
+    heroHeading: heroContent.heading,
+    heroSubheading: heroContent.subheading,
+    heroImage: heroContent.backgroundImage,
+    aboutTitle: aboutContent.title,
+    aboutBody: aboutContent.paragraphs.join("\n\n"),
+    shippingFee: "500",
+    socialsJson: JSON.stringify(socials),
+    bankAccountsJson: JSON.stringify(banks),
+    bankDetails: banksToText(banks),
+  };
+}
+
+export async function getSiteSettingsMap(): Promise<Record<string, string>> {
+  const defaults = defaultSiteSettings();
+  try {
+    const rows = await prisma.siteSetting.findMany();
+    return {
+      ...defaults,
+      ...Object.fromEntries(rows.map((r) => [r.key, r.value])),
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export async function getResolvedSiteSettings(): Promise<ResolvedSiteSettings> {
+  const raw = await getSiteSettingsMap();
+  const socials = parseJsonArray<SocialLink>(raw.socialsJson, defaultSocials());
+  const bankAccounts = parseJsonArray<BankAccount>(
+    raw.bankAccountsJson,
+    defaultBanks(),
+  );
+  const phone = raw.phone || siteConfig.contact.phone;
+  const email = raw.email || siteConfig.contact.email;
+  const whatsapp = raw.whatsapp || siteConfig.contact.whatsapp;
+  const digits = whatsapp.replace(/\D/g, "");
+
+  return {
+    siteName: raw.siteName,
+    tagline: raw.tagline,
+    description: raw.description || siteConfig.description,
+    phone,
+    phoneHref: raw.phoneHref || `tel:${digits.startsWith("92") ? `+${digits}` : phone}`,
+    whatsapp,
+    whatsappHref: raw.whatsappHref || `https://wa.me/${digits}`,
+    email,
+    emailHref: raw.emailHref || `mailto:${email}`,
+    address: raw.address,
+    mapEmbedUrl: raw.mapEmbedUrl || siteConfig.location.mapEmbedUrl,
+    hoursWeekdays: raw.hoursWeekdays,
+    hoursSunday: raw.hoursSunday,
+    heroHeading: raw.heroHeading,
+    heroSubheading: raw.heroSubheading,
+    heroImage: raw.heroImage,
+    aboutTitle: raw.aboutTitle,
+    aboutBody: raw.aboutBody,
+    shippingFee: raw.shippingFee || "500",
+    socials,
+    bankAccounts,
+    bankDetails: raw.bankDetails || banksToText(bankAccounts),
+    raw,
+  };
+}
+
+/** @deprecated use getSiteSettingsMap */
+export async function getSiteSettings() {
+  return getSiteSettingsMap();
+}
+
+export async function getSetting(key: string, fallback = "") {
+  const settings = await getSiteSettingsMap();
+  return settings[key] ?? fallback;
+}
