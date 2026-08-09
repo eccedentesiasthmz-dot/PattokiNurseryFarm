@@ -44,15 +44,15 @@ export async function FeaturedProducts() {
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <SectionHeading
-              eyebrow="Featured Plants"
-              title="Plants Our Customers Love"
-              subtitle="A rotating selection from the nursery — mark plants as Featured in Admin to pin them here."
+              eyebrow="Shop"
+              title="Trending Products"
+              subtitle="Popular nursery picks — swipe to browse, or open the full shop."
             />
             <Link
               href="/shop"
-              className="text-sm font-medium text-secondary underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-secondary hover:text-primary"
             >
-              View all plants
+              View All →
             </Link>
           </div>
         </Reveal>

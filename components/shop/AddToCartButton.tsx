@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
-import { MagneticButton } from "@/components/ui/MagneticButton";
+import Link from "next/link";
 import { useCart } from "@/components/providers/CartProvider";
 
 export function AddToCartButton({
@@ -21,32 +20,56 @@ export function AddToCartButton({
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
 
+  function bump(delta: number) {
+    setQty((q) => {
+      const next = q + delta;
+      if (next < 1) return 1;
+      if (product.stock > 0 && next > product.stock) return product.stock;
+      return next;
+    });
+  }
+
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <input
-        type="number"
-        min={1}
-        max={product.stock}
-        value={qty}
-        onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))}
-        className="h-12 w-20 rounded-full border border-border px-3 text-center"
-      />
-      <MagneticButton
+    <div className="flex flex-wrap items-stretch gap-3">
+      <div className="flex h-12 overflow-hidden rounded-xl border border-border bg-background">
+        <button
+          type="button"
+          onClick={() => bump(-1)}
+          className="w-11 text-lg text-primary transition hover:bg-primary/5"
+          aria-label="Decrease quantity"
+        >
+          −
+        </button>
+        <span className="flex w-12 items-center justify-center border-x border-border text-sm font-semibold">
+          {qty}
+        </span>
+        <button
+          type="button"
+          onClick={() => bump(1)}
+          className="w-11 text-lg text-primary transition hover:bg-primary/5"
+          aria-label="Increase quantity"
+        >
+          +
+        </button>
+      </div>
+      <button
         type="button"
-        size="lg"
-        variant="accent"
         disabled={product.stock < 1}
         onClick={() => {
           addItem({ ...product, quantity: qty });
           setAdded(true);
           setTimeout(() => setAdded(false), 1800);
         }}
+        className="h-12 min-w-[160px] flex-1 rounded-xl bg-[#6b3e2e] px-6 text-sm font-semibold text-white transition hover:bg-[#5a3326] disabled:opacity-50 sm:flex-none"
       >
         {added ? "Added!" : "Add to cart"}
-      </MagneticButton>
-      <Button asChild variant="outline" size="lg">
-        <a href="/cart">View cart</a>
-      </Button>
+      </button>
+      <Link
+        href="/cart"
+        className="inline-flex h-12 items-center justify-center rounded-xl border border-border px-5 text-sm font-medium text-primary transition hover:border-secondary hover:text-secondary"
+      >
+        View cart
+      </Link>
     </div>
   );
 }

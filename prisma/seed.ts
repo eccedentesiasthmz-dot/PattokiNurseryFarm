@@ -2,6 +2,7 @@ import { PrismaClient, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { defaultSiteSettings } from "../lib/site-settings";
 import { categoriesContent } from "../constants/content";
+import { defaultPlantAttributes } from "../lib/format";
 
 const prisma = new PrismaClient();
 
@@ -9,8 +10,11 @@ const sampleProducts = [
   {
     name: "Areca Palm",
     price: 4500,
+    compareAtPrice: 5200,
     stock: 40,
     categorySlug: "palms",
+    ratingAvg: 4.8,
+    ratingCount: 12,
     description:
       "Elegant indoor/outdoor palm ideal for living rooms, offices, and villa entrances.",
     image:
@@ -19,8 +23,11 @@ const sampleProducts = [
   {
     name: "Money Plant Trailing",
     price: 800,
+    compareAtPrice: 1100,
     stock: 120,
     categorySlug: "indoor",
+    ratingAvg: 4.6,
+    ratingCount: 28,
     description:
       "Fast-growing trailing money plant — perfect for shelves and hanging pots.",
     image:
@@ -29,8 +36,11 @@ const sampleProducts = [
   {
     name: "Rose Bush Mix",
     price: 1500,
+    compareAtPrice: 1900,
     stock: 80,
     categorySlug: "flowering",
+    ratingAvg: 4.5,
+    ratingCount: 9,
     description:
       "Seasonal flowering rose bushes selected for Punjabi climate gardens.",
     image:
@@ -39,8 +49,11 @@ const sampleProducts = [
   {
     name: "Mango Sapling (Desi)",
     price: 2200,
+    compareAtPrice: 2800,
     stock: 55,
     categorySlug: "fruiting",
+    ratingAvg: 4.9,
+    ratingCount: 15,
     description:
       "Healthy mango sapling with strong root system for farmhouse orchards.",
     image:
@@ -49,8 +62,11 @@ const sampleProducts = [
   {
     name: "Succulent Assorted Tray",
     price: 1800,
+    compareAtPrice: 2400,
     stock: 60,
     categorySlug: "succulents",
+    ratingAvg: 4.4,
+    ratingCount: 7,
     description:
       "Assorted low-maintenance succulents for balconies and modern interiors.",
     image:
@@ -59,8 +75,11 @@ const sampleProducts = [
   {
     name: "Barrel Cactus",
     price: 2500,
+    compareAtPrice: 3000,
     stock: 35,
     categorySlug: "cactus",
+    ratingAvg: 4.7,
+    ratingCount: 5,
     description:
       "Statement cactus for collectors and water-wise landscape accents.",
     image:
@@ -69,8 +88,11 @@ const sampleProducts = [
   {
     name: "Spiral Juniper",
     price: 8500,
+    compareAtPrice: 10500,
     stock: 18,
     categorySlug: "spiral",
+    ratingAvg: 5,
+    ratingCount: 4,
     description:
       "Sculptural spiral topiary for premium driveway and entrance focal points.",
     image:
@@ -79,8 +101,11 @@ const sampleProducts = [
   {
     name: "Shade Tree Sapling",
     price: 3500,
+    compareAtPrice: 4200,
     stock: 45,
     categorySlug: "decorative-trees",
+    ratingAvg: 4.6,
+    ratingCount: 11,
     description:
       "Fast-establishing shade tree suitable for avenues and large plots.",
     image:
@@ -165,9 +190,13 @@ async function main() {
       where: { slug },
       update: {
         price: p.price,
+        compareAtPrice: p.compareAtPrice,
         stock: p.stock,
         description: p.description,
         images: JSON.stringify([p.image]),
+        attributes: JSON.stringify(defaultPlantAttributes),
+        ratingAvg: p.ratingAvg,
+        ratingCount: p.ratingCount,
         featured: true,
         published: true,
       },
@@ -176,8 +205,12 @@ async function main() {
         slug,
         description: p.description,
         price: p.price,
+        compareAtPrice: p.compareAtPrice,
         stock: p.stock,
         images: JSON.stringify([p.image]),
+        attributes: JSON.stringify(defaultPlantAttributes),
+        ratingAvg: p.ratingAvg,
+        ratingCount: p.ratingCount,
         featured: true,
         published: true,
         categoryId: category.id,

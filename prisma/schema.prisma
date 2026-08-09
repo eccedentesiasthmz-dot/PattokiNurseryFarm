@@ -54,21 +54,26 @@ model Category {
 }
 
 model Product {
-  id          String     @id @default(cuid())
-  name        String
-  slug        String     @unique
-  description String
-  price       Float
-  stock       Int        @default(0)
-  images      String     @default("[]")
-  featured    Boolean    @default(false)
-  published   Boolean    @default(true)
-  categoryId  String
-  category    Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  orderItems  OrderItem[]
-  cartItems   CartItem[]
+  id             String     @id @default(cuid())
+  name           String
+  slug           String     @unique
+  description    String
+  price          Float
+  compareAtPrice Float?
+  stock          Int        @default(0)
+  images         String     @default("[]")
+  attributes     String     @default("[]")
+  ratingAvg      Float      @default(0)
+  ratingCount    Int        @default(0)
+  guaranteeText  String?
+  featured       Boolean    @default(false)
+  published      Boolean    @default(true)
+  categoryId     String
+  category       Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  orderItems     OrderItem[]
+  cartItems      CartItem[]
 }
 
 model Order {

@@ -22,9 +22,16 @@ const updateSchema = z.object({
   name: z.string().min(2).optional(),
   description: z.string().min(10).optional(),
   price: z.number().positive().optional(),
+  compareAtPrice: z.number().positive().nullable().optional(),
   stock: z.number().int().min(0).optional(),
   categoryId: z.string().optional(),
   images: z.array(z.string()).optional(),
+  attributes: z
+    .array(z.object({ label: z.string(), value: z.string() }))
+    .optional(),
+  ratingAvg: z.number().min(0).max(5).optional(),
+  ratingCount: z.number().int().min(0).optional(),
+  guaranteeText: z.string().nullable().optional(),
   featured: z.boolean().optional(),
   published: z.boolean().optional(),
 });
@@ -38,6 +45,7 @@ export async function PATCH(req: Request, { params }: Params) {
     const body = updateSchema.parse(await req.json());
     const data: Record<string, unknown> = { ...body };
     if (body.images) data.images = JSON.stringify(body.images);
+    if (body.attributes) data.attributes = JSON.stringify(body.attributes);
     if (body.name) data.slug = slugify(body.name);
 
     const product = await prisma.product.update({

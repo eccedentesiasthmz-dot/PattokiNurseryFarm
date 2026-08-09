@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Button } from "@/components/ui/Button";
+import { FaStar } from "react-icons/fa";
 import { useCart } from "@/components/providers/CartProvider";
-import { formatPKR, parseImages } from "@/lib/format";
+import { discountPercent, formatPKR, parseImages } from "@/lib/format";
 
 type ProductCardProps = {
   product: {
@@ -12,8 +12,11 @@ type ProductCardProps = {
     name: string;
     slug: string;
     price: number;
+    compareAtPrice?: number | null;
     stock: number;
     images: string;
+    ratingAvg?: number | null;
+    ratingCount?: number | null;
     category?: { name: string } | null;
   };
 };
@@ -21,12 +24,15 @@ type ProductCardProps = {
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useCart();
   const image = parseImages(product.images)[0];
+  const off = discountPercent(product.price, product.compareAtPrice);
+  const ratingCount = product.ratingCount ?? 0;
+  const ratingAvg = product.ratingAvg ?? 0;
 
   return (
-    <article className="group overflow-hidden rounded-2xl border border-border bg-background shadow-soft transition duration-300 hover:-translate-y-1 hover:border-accent/30 hover:shadow-lift">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-background shadow-[0_4px_20px_rgba(14,59,46,0.06)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(14,59,46,0.12)]">
       <Link
         href={`/shop/${product.slug}`}
-        className="relative block aspect-square overflow-hidden bg-primary/5"
+        className="relative block aspect-[4/5] overflow-hidden bg-[#f3f6f2]"
       >
         {image ? (
           <Image
@@ -41,41 +47,56 @@ export function ProductCard({ product }: ProductCardProps) {
             No image
           </div>
         )}
-        {product.category ? (
-          <span className="absolute left-2 top-2 rounded-full bg-primary/85 px-2 py-0.5 text-[10px] uppercase tracking-wider text-background">
-            {product.category.name}
+        {off > 0 ? (
+          <span className="absolute left-2.5 top-2.5 rounded-md bg-[#e11d48] px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">
+            -{off}%
           </span>
         ) : null}
       </Link>
-      <div className="p-3 sm:p-4">
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
         <Link href={`/shop/${product.slug}`}>
-          <h3 className="line-clamp-2 min-h-[2.5rem] font-heading text-base leading-snug text-primary transition group-hover:text-secondary sm:text-lg">
+          <h3 className="line-clamp-2 min-h-[2.6rem] text-[15px] font-semibold leading-snug text-[#1a1f1c] transition group-hover:text-secondary">
             {product.name}
           </h3>
         </Link>
-        <p className="mt-1.5 text-sm font-medium text-primary">
-          {formatPKR(product.price)}
-        </p>
-        <p className="mt-0.5 text-xs text-muted">
-          {product.stock > 0 ? "In stock" : "Out of stock"}
-        </p>
-        <Button
-          type="button"
-          size="sm"
-          className="mt-3 w-full"
-          disabled={product.stock < 1}
-          onClick={() =>
-            addItem({
-              productId: product.id,
-              name: product.name,
-              price: product.price,
-              image,
-              slug: product.slug,
-            })
-          }
-        >
-          Add to cart
-        </Button>
+        {ratingCount > 0 ? (
+          <p className="mt-1.5 flex items-center gap-1 text-xs text-muted">
+            <FaStar className="size-3 text-accent" />
+            <span>{ratingAvg.toFixed(1)}</span>
+            <span>({ratingCount})</span>
+          </p>
+        ) : (
+          <p className="mt-1.5 flex items-center gap-1 text-xs text-muted">
+            <FaStar className="size-3 text-accent/70" />
+            <span>New</span>
+          </p>
+        )}
+        <div className="mt-auto pt-3">
+          {product.compareAtPrice && product.compareAtPrice > product.price ? (
+            <p className="text-xs text-muted line-through">
+              {formatPKR(product.compareAtPrice)}
+            </p>
+          ) : null}
+          <p className="text-base font-bold text-secondary">
+            {formatPKR(product.price)}
+          </p>
+          <button
+            type="button"
+            disabled={product.stock < 1}
+            onClick={() =>
+              addItem({
+                productId: product.id,
+                name: product.name,
+                price: product.price,
+                image,
+                slug: product.slug,
+              })
+            }
+            className="mt-3 h-10 w-full rounded-xl bg-primary text-sm font-medium text-background transition hover:bg-primary-soft disabled:opacity-50"
+          >
+            {product.stock < 1 ? "Out of stock" : "Add to cart"}
+          </button>
+        </div>
       </div>
     </article>
   );
