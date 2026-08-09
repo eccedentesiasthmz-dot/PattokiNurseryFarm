@@ -18,22 +18,28 @@ export function HomeSlider() {
 
   if (slides.length === 0) return null;
 
+  const multi = slides.length > 1;
+
   return (
     <section className="bg-background pt-24 pb-4 md:pt-28 md:pb-6">
       <Container>
         <div className="overflow-hidden rounded-2xl border border-border bg-primary/5 shadow-soft md:rounded-3xl">
           <Swiper
+            key={slides.map((s) => s.id).join("-")}
             modules={[Autoplay, Pagination]}
-            dir="rtl"
-            loop={slides.length > 1}
-            speed={800}
-            pagination={slides.length > 1 ? { clickable: true } : false}
+            slidesPerView={1}
+            spaceBetween={0}
+            // loop breaks with only 2 slides — rewind keeps autoplay cycling
+            rewind={multi}
+            speed={900}
+            watchOverflow
+            pagination={multi ? { clickable: true } : false}
             autoplay={
-              !reduceMotion && slides.length > 1
+              !reduceMotion && multi
                 ? {
                     delay: 4000,
                     disableOnInteraction: false,
-                    reverseDirection: false,
+                    pauseOnMouseEnter: true,
                   }
                 : false
             }
@@ -41,7 +47,7 @@ export function HomeSlider() {
           >
             {slides.map((slide, index) => {
               const inner = (
-                <div className="relative h-full w-full">
+                <div className="relative h-full min-h-full w-full">
                   <SmartImage
                     src={slide.image}
                     alt={`Promo slide ${index + 1}`}
@@ -54,7 +60,7 @@ export function HomeSlider() {
               );
 
               return (
-                <SwiperSlide key={slide.id} className="!h-auto">
+                <SwiperSlide key={slide.id} className="!h-full">
                   {slide.link ? (
                     <Link href={slide.link} className="block h-full w-full">
                       {inner}

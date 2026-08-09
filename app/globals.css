@@ -133,11 +133,23 @@ html.has-custom-cursor * {
 }
 
 .home-promo-swiper {
+  width: 100%;
+}
+
+.home-promo-swiper .swiper-wrapper {
   height: 100%;
 }
 
 .home-promo-swiper .swiper-slide {
   height: 100% !important;
+  box-sizing: border-box;
+}
+
+.home-promo-swiper .swiper-slide > a,
+.home-promo-swiper .swiper-slide > div {
+  display: block;
+  height: 100%;
+  width: 100%;
 }
 
 .home-promo-swiper .swiper-pagination {
