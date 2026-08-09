@@ -92,8 +92,9 @@ export function Hero() {
                   ) : (
                     <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary-soft to-secondary" />
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-r from-primary/90 via-primary/65 to-primary/35" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-primary/70 via-transparent to-primary/30" />
+                  {/* Lighter overlays so the uploaded photo stays visible */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-primary/75 via-primary/40 to-primary/20" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-primary/55 via-transparent to-primary/15" />
                 </div>
 
                 <div className="container-premium relative z-10 w-full">
