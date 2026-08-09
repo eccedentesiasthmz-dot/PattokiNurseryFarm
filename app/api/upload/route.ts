@@ -1,13 +1,21 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth-guards";
-import { storeUploadedImage } from "@/lib/store-upload";
+import { publicMediaUrl, storeUploadedImage } from "@/lib/store-upload";
+
+function mapMediaUrl<T extends { id: string; url: string }>(item: T) {
+  const url =
+    item.url.startsWith("data:") || item.url.length > 2000
+      ? `/api/media/${item.id}`
+      : item.url;
+  return { ...item, url };
+}
 
 export async function GET() {
   const gate = await requireSession(["ADMIN", "STAFF"]);
   if (gate.error) return gate.error;
   const media = await prisma.media.findMany({ orderBy: { createdAt: "desc" } });
-  return NextResponse.json(media);
+  return NextResponse.json(media.map(mapMediaUrl));
 }
 
 export async function POST(req: Request) {
@@ -29,8 +37,14 @@ export async function POST(req: Request) {
         alt: form.get("alt")?.toString() || null,
       },
     });
+
+    const url = publicMediaUrl(media.id, stored.url, stored.storage);
     return NextResponse.json(
-      { ...media, storage: stored.storage },
+      {
+        ...media,
+        url,
+        storage: stored.storage,
+      },
       { status: 201 },
     );
   } catch (err) {

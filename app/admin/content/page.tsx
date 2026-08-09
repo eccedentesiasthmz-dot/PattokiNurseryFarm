@@ -19,6 +19,7 @@ import {
   type WalletAccount,
 } from "@/lib/cms-types";
 import { normalizeMapEmbedUrl } from "@/lib/format";
+import { compressImageForUpload } from "@/lib/compress-image";
 
 const textFields: { key: string; label: string; multiline?: boolean }[] = [
   { key: "siteName", label: "Site name" },
@@ -100,17 +101,18 @@ export default function AdminContentPage() {
     target: "hero" | "home" = "hero",
   ) {
     setUploadingId(slideId);
-    setUploadMessage("");
+    setUploadMessage("Uploading… please wait");
     try {
+      const compressed = await compressImageForUpload(file);
       const body = new FormData();
-      body.append("file", file);
+      body.append("file", compressed);
       body.append("alt", "Homepage banner");
       const res = await fetch("/api/upload", { method: "POST", body });
       const media = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !media.url) {
         setUploadMessage(
           media.error ||
-            "Upload failed. Use an image under 4MB, then click Save all changes.",
+            "Upload failed. Use a JPG/PNG under 4MB, then Save all changes.",
         );
         return;
       }
@@ -124,7 +126,7 @@ export default function AdminContentPage() {
         );
       }
       setUploadMessage(
-        "Image uploaded into the field. Now click Save all changes to show it on the homepage.",
+        `Uploaded OK (${media.url}). Ab zaroor "Save all changes" dabayein — warna homepage pe nahi aayegi.`,
       );
     } catch {
       setUploadMessage("Upload failed. Check your connection and try again.");

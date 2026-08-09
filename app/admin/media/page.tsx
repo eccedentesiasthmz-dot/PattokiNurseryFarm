@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { Button } from "@/components/ui/Button";
+import { compressImageForUpload } from "@/lib/compress-image";
+import { SmartImage } from "@/components/ui/SmartImage";
 
 type Media = { id: string; url: string; filename: string; alt: string | null };
 
@@ -31,24 +32,29 @@ export default function AdminMediaPage() {
       return;
     }
     setUploading(true);
-    setMessage("");
-    const body = new FormData();
-    body.append("file", file);
-    const res = await fetch("/api/upload", { method: "POST", body });
-    const data = await res.json().catch(() => ({}));
-    setUploading(false);
-    if (!res.ok) {
+    setMessage("Uploading…");
+    try {
+      const compressed = await compressImageForUpload(file);
+      const body = new FormData();
+      body.append("file", compressed);
+      const res = await fetch("/api/upload", { method: "POST", body });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMessage(
+          data.error || "Upload failed. Use an image under 4MB and try again.",
+        );
+        return;
+      }
+      setFile(null);
       setMessage(
-        data.error ||
-          "Upload failed. Use an image under 4MB and try again.",
+        `Uploaded: ${data.url}. Copy URL → Site Content slide → Save all changes.`,
       );
-      return;
+      load();
+    } catch {
+      setMessage("Upload failed. Try a smaller JPG/PNG.");
+    } finally {
+      setUploading(false);
     }
-    setFile(null);
-    setMessage(
-      "Uploaded successfully. Copy URL and paste into Site Content, then Save.",
-    );
-    load();
   }
 
   return (
@@ -89,7 +95,7 @@ export default function AdminMediaPage() {
             className="overflow-hidden rounded-2xl border border-border bg-background shadow-soft"
           >
             <div className="relative aspect-[4/3]">
-              <Image
+              <SmartImage
                 src={m.url}
                 alt={m.alt || m.filename}
                 fill

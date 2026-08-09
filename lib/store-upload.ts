@@ -9,6 +9,14 @@ export type StoredUpload = {
   storage: "cloudinary" | "database" | "local";
 };
 
+function isServerlessHost() {
+  return Boolean(
+    process.env.NETLIFY ||
+      process.env.VERCEL ||
+      process.env.AWS_LAMBDA_FUNCTION_NAME,
+  );
+}
+
 function toDataUrl(mime: string, buffer: Buffer) {
   return `data:${mime};base64,${buffer.toString("base64")}`;
 }
@@ -49,6 +57,9 @@ async function tryLocalWrite(
   filename: string,
   subdir = "",
 ): Promise<string | null> {
+  // Never use local disk on Netlify/Vercel — writes look successful then 404 later
+  if (isServerlessHost()) return null;
+
   try {
     const dir = path.join(process.cwd(), "public", "uploads", subdir);
     await mkdir(dir, { recursive: true });
@@ -61,9 +72,9 @@ async function tryLocalWrite(
 
 /**
  * Production-safe upload:
- * 1) Cloudinary (if CLOUDINARY_CLOUD_NAME + CLOUDINARY_UPLOAD_PRESET set)
- * 2) Local disk (dev / writable FS)
- * 3) Base64 data URL stored in DB (works on Netlify without Cloudinary)
+ * 1) Cloudinary (if env set)
+ * 2) Local disk (local/dev only)
+ * 3) Base64 data URL for DB (+ served via /api/media/[id])
  */
 export async function storeUploadedImage(
   file: File,
@@ -86,7 +97,6 @@ export async function storeUploadedImage(
       return { url: cloudUrl, filename, storage: "cloudinary" };
     }
   } catch (err) {
-    // Fall through to other strategies if Cloudinary misconfigured
     if (process.env.CLOUDINARY_CLOUD_NAME) {
       throw err instanceof Error ? err : new Error("Cloudinary upload failed");
     }
@@ -97,10 +107,9 @@ export async function storeUploadedImage(
     return { url: localUrl, filename, storage: "local" };
   }
 
-  // Serverless fallback — persist in Postgres via data URL
   if (file.type === "application/pdf") {
     throw new Error(
-      "PDF upload needs Cloudinary on live hosting. Convert receipt to JPG/PNG or set Cloudinary env vars.",
+      "PDF upload needs Cloudinary on live hosting. Use a JPG/PNG screenshot instead.",
     );
   }
 
@@ -109,4 +118,11 @@ export async function storeUploadedImage(
     filename,
     storage: "database",
   };
+}
+
+export function publicMediaUrl(id: string, storedUrl: string, storage: string) {
+  if (storage === "database" || storedUrl.startsWith("data:")) {
+    return `/api/media/${id}`;
+  }
+  return storedUrl;
 }

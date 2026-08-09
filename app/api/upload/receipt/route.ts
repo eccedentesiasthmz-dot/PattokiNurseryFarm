@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth-guards";
-import { storeUploadedImage } from "@/lib/store-upload";
+import { publicMediaUrl, storeUploadedImage } from "@/lib/store-upload";
 
 export async function POST(req: Request) {
   const gate = await requireSession(["CUSTOMER", "ADMIN", "STAFF"]);
@@ -14,8 +15,16 @@ export async function POST(req: Request) {
     }
 
     const stored = await storeUploadedImage(file, { subdir: "receipts" });
+    const media = await prisma.media.create({
+      data: {
+        url: stored.url,
+        filename: stored.filename,
+        alt: "Payment receipt",
+      },
+    });
+    const url = publicMediaUrl(media.id, stored.url, stored.storage);
     return NextResponse.json(
-      { url: stored.url, storage: stored.storage },
+      { url, storage: stored.storage, id: media.id },
       { status: 201 },
     );
   } catch (err) {
