@@ -6,11 +6,15 @@ import {
   banksToText,
   defaultBanks,
   defaultHeroSlides,
+  defaultPaymentMethods,
   defaultSocials,
+  defaultWallets,
   parseJsonArray,
   type BankAccount,
   type HeroSlide,
+  type PaymentMethodSetting,
   type SocialLink,
+  type WalletAccount,
 } from "@/lib/cms-types";
 import { normalizeMapEmbedUrl } from "@/lib/format";
 
@@ -45,6 +49,10 @@ export default function AdminContentPage() {
   const [form, setForm] = useState<Record<string, string>>({});
   const [socials, setSocials] = useState<SocialLink[]>(defaultSocials());
   const [banks, setBanks] = useState<BankAccount[]>(defaultBanks());
+  const [wallets, setWallets] = useState<WalletAccount[]>(defaultWallets());
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodSetting[]>(
+    defaultPaymentMethods(),
+  );
   const [slides, setSlides] = useState<HeroSlide[]>(defaultHeroSlides());
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -58,6 +66,10 @@ export default function AdminContentPage() {
         setForm(data);
         setSocials(parseJsonArray(data.socialsJson, defaultSocials()));
         setBanks(parseJsonArray(data.bankAccountsJson, defaultBanks()));
+        setWallets(parseJsonArray(data.walletAccountsJson, defaultWallets()));
+        setPaymentMethods(
+          parseJsonArray(data.paymentMethodsJson, defaultPaymentMethods()),
+        );
         const parsed = parseJsonArray<HeroSlide>(data.heroSlidesJson, []);
         setSlides(
           parsed.length > 0
@@ -113,6 +125,8 @@ export default function AdminContentPage() {
       socialsJson: JSON.stringify(socials),
       bankAccountsJson: JSON.stringify(banks),
       bankDetails: banksToText(banks),
+      walletAccountsJson: JSON.stringify(wallets),
+      paymentMethodsJson: JSON.stringify(paymentMethods),
       phoneHref: form.phoneHref || `tel:${form.phone?.replace(/\s/g, "")}`,
       emailHref: form.emailHref || `mailto:${form.email}`,
       whatsappHref:
@@ -457,6 +471,159 @@ export default function AdminContentPage() {
               >
                 Delete
               </Button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-background p-6 shadow-soft">
+        <h3 className="font-heading text-xl text-primary">Payment methods</h3>
+        <p className="mt-1 text-sm text-muted">
+          Enable or disable methods shown on checkout and the homepage.
+        </p>
+        <div className="mt-4 space-y-3">
+          {paymentMethods.map((method, index) => (
+            <div
+              key={method.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-4 py-3"
+            >
+              <div>
+                <p className="font-medium text-primary">{method.label}</p>
+                <p className="text-xs text-muted">
+                  {method.requiresReceipt
+                    ? "Requires receipt upload at checkout"
+                    : "No receipt required"}
+                </p>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={method.enabled}
+                  onChange={(e) => {
+                    const next = [...paymentMethods];
+                    next[index] = { ...method, enabled: e.target.checked };
+                    setPaymentMethods(next);
+                  }}
+                />
+                Enabled
+              </label>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-background p-6 shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-heading text-xl text-primary">
+              JazzCash & Easypaisa
+            </h3>
+            <p className="text-sm text-muted">
+              Wallet numbers shown when customers select JazzCash / Easypaisa.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              setWallets((prev) => [
+                ...prev,
+                {
+                  id: newId(),
+                  provider: "jazzcash",
+                  accountTitle: "",
+                  accountNumber: "",
+                  enabled: true,
+                },
+              ])
+            }
+          >
+            Add wallet account
+          </Button>
+        </div>
+        <div className="mt-4 space-y-4">
+          {wallets.map((wallet, index) => (
+            <div
+              key={wallet.id}
+              className="space-y-3 rounded-xl border border-border p-4"
+            >
+              <div className="grid gap-3 md:grid-cols-3">
+                <label className="block text-xs font-semibold uppercase tracking-wider">
+                  Provider
+                  <select
+                    value={wallet.provider}
+                    onChange={(e) => {
+                      const next = [...wallets];
+                      next[index] = {
+                        ...wallet,
+                        provider: e.target.value as WalletAccount["provider"],
+                      };
+                      setWallets(next);
+                    }}
+                    className="mt-2 h-10 w-full rounded-lg border border-border px-3 text-sm font-normal normal-case tracking-normal"
+                  >
+                    <option value="jazzcash">JazzCash</option>
+                    <option value="easypaisa">Easypaisa</option>
+                  </select>
+                </label>
+                <label className="block text-xs font-semibold uppercase tracking-wider">
+                  Account title
+                  <input
+                    value={wallet.accountTitle}
+                    onChange={(e) => {
+                      const next = [...wallets];
+                      next[index] = {
+                        ...wallet,
+                        accountTitle: e.target.value,
+                      };
+                      setWallets(next);
+                    }}
+                    className="mt-2 h-10 w-full rounded-lg border border-border px-3 text-sm font-normal normal-case tracking-normal"
+                  />
+                </label>
+                <label className="block text-xs font-semibold uppercase tracking-wider">
+                  Mobile / account #
+                  <input
+                    value={wallet.accountNumber}
+                    onChange={(e) => {
+                      const next = [...wallets];
+                      next[index] = {
+                        ...wallet,
+                        accountNumber: e.target.value,
+                      };
+                      setWallets(next);
+                    }}
+                    className="mt-2 h-10 w-full rounded-lg border border-border px-3 text-sm font-normal normal-case tracking-normal"
+                  />
+                </label>
+              </div>
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={wallet.enabled}
+                    onChange={(e) => {
+                      const next = [...wallets];
+                      next[index] = { ...wallet, enabled: e.target.checked };
+                      setWallets(next);
+                    }}
+                  />
+                  Enabled for checkout
+                </label>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    setWallets((prev) =>
+                      prev.filter((w) => w.id !== wallet.id),
+                    )
+                  }
+                >
+                  Delete
+                </Button>
+              </div>
             </div>
           ))}
         </div>

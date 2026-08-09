@@ -10,6 +10,7 @@ type Order = {
   status: string;
   total: number;
   paymentMethod: string;
+  paymentReceiptUrl?: string | null;
   shippingName: string;
   shippingPhone: string;
   shippingCity: string;
@@ -95,6 +96,16 @@ export default function AdminOrdersPage() {
               <br />
               Payment: {selected.paymentMethod}
             </p>
+            {selected.paymentReceiptUrl ? (
+              <a
+                href={selected.paymentReceiptUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex text-sm font-semibold text-secondary hover:underline"
+              >
+                View payment receipt →
+              </a>
+            ) : null}
             <ul className="mt-4 space-y-2 text-sm">
               {selected.items.map((item, i) => (
                 <li key={i} className="flex justify-between border-b border-border py-2">

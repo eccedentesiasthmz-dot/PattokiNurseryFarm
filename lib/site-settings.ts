@@ -6,11 +6,15 @@ import {
   banksToText,
   defaultBanks,
   defaultHeroSlides,
+  defaultPaymentMethods,
   defaultSocials,
+  defaultWallets,
   parseJsonArray,
   type BankAccount,
   type HeroSlide,
+  type PaymentMethodSetting,
   type SocialLink,
+  type WalletAccount,
 } from "@/lib/cms-types";
 
 export type ResolvedSiteSettings = {
@@ -37,12 +41,16 @@ export type ResolvedSiteSettings = {
   socials: SocialLink[];
   bankAccounts: BankAccount[];
   bankDetails: string;
+  walletAccounts: WalletAccount[];
+  paymentMethods: PaymentMethodSetting[];
   raw: Record<string, string>;
 };
 
 export function defaultSiteSettings(): Record<string, string> {
   const socials = defaultSocials();
   const banks = defaultBanks();
+  const wallets = defaultWallets();
+  const paymentMethods = defaultPaymentMethods();
   const heroSlides = defaultHeroSlides();
   return {
     siteName: siteConfig.name,
@@ -68,6 +76,8 @@ export function defaultSiteSettings(): Record<string, string> {
     socialsJson: JSON.stringify(socials),
     bankAccountsJson: JSON.stringify(banks),
     bankDetails: banksToText(banks),
+    walletAccountsJson: JSON.stringify(wallets),
+    paymentMethodsJson: JSON.stringify(paymentMethods),
   };
 }
 
@@ -91,6 +101,14 @@ export async function getResolvedSiteSettings(): Promise<ResolvedSiteSettings> {
     raw.bankAccountsJson,
     defaultBanks(),
   );
+  const walletAccounts = parseJsonArray<WalletAccount>(
+    raw.walletAccountsJson,
+    defaultWallets(),
+  );
+  const paymentMethods = parseJsonArray<PaymentMethodSetting>(
+    raw.paymentMethodsJson,
+    defaultPaymentMethods(),
+  );
   const parsedSlides = parseJsonArray<HeroSlide>(raw.heroSlidesJson, []);
   const heroHeading = raw.heroHeading || heroContent.heading;
   const heroSubheading = raw.heroSubheading || heroContent.subheading;
@@ -98,7 +116,6 @@ export async function getResolvedSiteSettings(): Promise<ResolvedSiteSettings> {
   if (parsedSlides.length > 0) {
     heroSlides = parsedSlides;
   } else if (raw.heroSlidesJson === "[]") {
-    // Admin intentionally cleared all slides — gradient-only, no stock photo fallback
     heroSlides = [
       {
         id: "empty",
@@ -125,7 +142,9 @@ export async function getResolvedSiteSettings(): Promise<ResolvedSiteSettings> {
     tagline: raw.tagline,
     description: raw.description || siteConfig.description,
     phone,
-    phoneHref: raw.phoneHref || `tel:${digits.startsWith("92") ? `+${digits}` : phone}`,
+    phoneHref:
+      raw.phoneHref ||
+      `tel:${digits.startsWith("92") ? `+${digits}` : phone}`,
     whatsapp,
     whatsappHref: raw.whatsappHref || `https://wa.me/${digits}`,
     email,
@@ -146,6 +165,8 @@ export async function getResolvedSiteSettings(): Promise<ResolvedSiteSettings> {
     socials,
     bankAccounts,
     bankDetails: raw.bankDetails || banksToText(bankAccounts),
+    walletAccounts,
+    paymentMethods,
     raw,
   };
 }

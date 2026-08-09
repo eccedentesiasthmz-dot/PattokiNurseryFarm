@@ -1,22 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { useCart } from "@/components/providers/CartProvider";
 import { formatPKR } from "@/lib/format";
+import {
+  defaultBanks,
+  defaultPaymentMethods,
+  defaultWallets,
+  parseJsonArray,
+  type BankAccount,
+  type PaymentMethodId,
+  type PaymentMethodSetting,
+  type WalletAccount,
+} from "@/lib/cms-types";
 
 export default function CheckoutPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const { items, subtotal, clear } = useCart();
   const [shippingFee, setShippingFee] = useState(500);
-  const [bankDetails, setBankDetails] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"COD" | "BANK_TRANSFER">(
-    "COD",
+  const [banks, setBanks] = useState<BankAccount[]>(defaultBanks());
+  const [wallets, setWallets] = useState<WalletAccount[]>(defaultWallets());
+  const [methods, setMethods] = useState<PaymentMethodSetting[]>(
+    defaultPaymentMethods(),
   );
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>("COD");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptPreview, setReceiptPreview] = useState("");
   const [form, setForm] = useState({
     shippingName: "",
     shippingPhone: "",
@@ -27,6 +41,21 @@ export default function CheckoutPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const enabledMethods = useMemo(
+    () => methods.filter((m) => m.enabled),
+    [methods],
+  );
+  const selectedMethod = enabledMethods.find((m) => m.id === paymentMethod);
+  const needsReceipt = Boolean(selectedMethod?.requiresReceipt);
+
+  const jazzcashAccounts = wallets.filter(
+    (w) => w.enabled && w.provider === "jazzcash",
+  );
+  const easypaisaAccounts = wallets.filter(
+    (w) => w.enabled && w.provider === "easypaisa",
+  );
+  const enabledBanks = banks.filter((b) => b.enabled);
+
   useEffect(() => {
     if (status === "unauthenticated") {
       router.push("/login?callbackUrl=/checkout");
@@ -36,9 +65,17 @@ export default function CheckoutPage() {
   useEffect(() => {
     fetch("/api/settings")
       .then((r) => r.json())
-      .then((s) => {
+      .then((s: Record<string, string>) => {
         setShippingFee(Number(s.shippingFee || 500));
-        setBankDetails(s.bankDetails || "");
+        setBanks(parseJsonArray(s.bankAccountsJson, defaultBanks()));
+        setWallets(parseJsonArray(s.walletAccountsJson, defaultWallets()));
+        const nextMethods = parseJsonArray(
+          s.paymentMethodsJson,
+          defaultPaymentMethods(),
+        );
+        setMethods(nextMethods);
+        const first = nextMethods.find((m) => m.enabled);
+        if (first) setPaymentMethod(first.id);
       });
   }, []);
 
@@ -48,31 +85,55 @@ export default function CheckoutPage() {
     }
   }, [session]);
 
+  async function uploadReceipt(): Promise<string | null> {
+    if (!receiptFile) return null;
+    const body = new FormData();
+    body.append("file", receiptFile);
+    const res = await fetch("/api/upload/receipt", {
+      method: "POST",
+      body,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Receipt upload failed");
+    return data.url as string;
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (items.length === 0) return;
-    setLoading(true);
-    setError("");
-    const res = await fetch("/api/orders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        paymentMethod,
-        ...form,
-        items: items.map((i) => ({
-          productId: i.productId,
-          quantity: i.quantity,
-        })),
-      }),
-    });
-    const data = await res.json();
-    setLoading(false);
-    if (!res.ok) {
-      setError(data.error || "Checkout failed");
+    if (needsReceipt && !receiptFile) {
+      setError("Please upload your payment receipt screenshot.");
       return;
     }
-    clear();
-    router.push(`/account/orders?placed=${data.orderNumber}`);
+    setLoading(true);
+    setError("");
+    try {
+      let paymentReceiptUrl: string | null = null;
+      if (needsReceipt) {
+        paymentReceiptUrl = await uploadReceipt();
+      }
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          paymentMethod,
+          paymentReceiptUrl,
+          ...form,
+          items: items.map((i) => ({
+            productId: i.productId,
+            quantity: i.quantity,
+          })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Checkout failed");
+      clear();
+      router.push(`/account/orders?placed=${data.orderNumber}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Checkout failed");
+    } finally {
+      setLoading(false);
+    }
   }
 
   if (status === "loading") {
@@ -119,32 +180,160 @@ export default function CheckoutPage() {
               />
             </label>
 
-            <fieldset className="mt-4 space-y-2">
+            <fieldset className="mt-2 space-y-2">
               <legend className="text-xs font-semibold uppercase tracking-wider">
                 Payment method
               </legend>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  checked={paymentMethod === "COD"}
-                  onChange={() => setPaymentMethod("COD")}
-                />
-                Cash on Delivery
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  checked={paymentMethod === "BANK_TRANSFER"}
-                  onChange={() => setPaymentMethod("BANK_TRANSFER")}
-                />
-                Bank transfer
-              </label>
+              {enabledMethods.map((method) => (
+                <label
+                  key={method.id}
+                  className="flex cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2.5 text-sm transition hover:border-secondary"
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    checked={paymentMethod === method.id}
+                    onChange={() => {
+                      setPaymentMethod(method.id);
+                      setReceiptFile(null);
+                      setReceiptPreview("");
+                    }}
+                  />
+                  {method.label}
+                </label>
+              ))}
             </fieldset>
+
             {paymentMethod === "BANK_TRANSFER" ? (
-              <pre className="whitespace-pre-wrap rounded-xl bg-primary/5 p-4 text-xs text-muted">
-                {bankDetails}
-              </pre>
+              <div className="space-y-3 rounded-xl bg-primary/5 p-4 text-sm">
+                <p className="font-semibold text-primary">
+                  Transfer to any bank account below, then upload receipt.
+                </p>
+                {enabledBanks.length === 0 ? (
+                  <p className="text-muted">No bank accounts configured.</p>
+                ) : (
+                  enabledBanks.map((b) => (
+                    <div
+                      key={b.id}
+                      className="rounded-lg border border-border bg-background p-3 text-xs leading-relaxed"
+                    >
+                      <p>
+                        <span className="font-semibold text-secondary">Bank:</span>{" "}
+                        {b.bankName}
+                      </p>
+                      <p>
+                        <span className="font-semibold text-secondary">
+                          Title:
+                        </span>{" "}
+                        {b.accountTitle}
+                      </p>
+                      <p>
+                        <span className="font-semibold text-secondary">
+                          Account:
+                        </span>{" "}
+                        {b.accountNumber}
+                      </p>
+                      <p>
+                        <span className="font-semibold text-secondary">IBAN:</span>{" "}
+                        {b.iban}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
             ) : null}
+
+            {paymentMethod === "JAZZCASH" ? (
+              <div className="space-y-3 rounded-xl bg-primary/5 p-4 text-sm">
+                <p className="font-semibold text-primary">
+                  Send payment on JazzCash, then upload receipt.
+                </p>
+                {jazzcashAccounts.length === 0 ? (
+                  <p className="text-muted">No JazzCash account configured.</p>
+                ) : (
+                  jazzcashAccounts.map((w) => (
+                    <div
+                      key={w.id}
+                      className="rounded-lg border border-border bg-background p-3 text-xs"
+                    >
+                      <p>
+                        <span className="font-semibold text-secondary">
+                          Title:
+                        </span>{" "}
+                        {w.accountTitle}
+                      </p>
+                      <p>
+                        <span className="font-semibold text-secondary">
+                          JazzCash #:
+                        </span>{" "}
+                        {w.accountNumber}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+            ) : null}
+
+            {paymentMethod === "EASYPAISA" ? (
+              <div className="space-y-3 rounded-xl bg-primary/5 p-4 text-sm">
+                <p className="font-semibold text-primary">
+                  Send payment on Easypaisa, then upload receipt.
+                </p>
+                {easypaisaAccounts.length === 0 ? (
+                  <p className="text-muted">No Easypaisa account configured.</p>
+                ) : (
+                  easypaisaAccounts.map((w) => (
+                    <div
+                      key={w.id}
+                      className="rounded-lg border border-border bg-background p-3 text-xs"
+                    >
+                      <p>
+                        <span className="font-semibold text-secondary">
+                          Title:
+                        </span>{" "}
+                        {w.accountTitle}
+                      </p>
+                      <p>
+                        <span className="font-semibold text-secondary">
+                          Easypaisa #:
+                        </span>{" "}
+                        {w.accountNumber}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+            ) : null}
+
+            {needsReceipt ? (
+              <label className="block text-xs font-semibold uppercase tracking-wider">
+                Payment receipt (required)
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  required
+                  className="mt-2 block w-full text-sm font-normal normal-case tracking-normal"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] || null;
+                    setReceiptFile(file);
+                    setReceiptPreview(
+                      file && file.type.startsWith("image/")
+                        ? URL.createObjectURL(file)
+                        : "",
+                    );
+                  }}
+                />
+                {receiptPreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={receiptPreview}
+                    alt="Receipt preview"
+                    className="mt-3 h-36 rounded-xl border border-border object-cover"
+                  />
+                ) : null}
+              </label>
+            ) : null}
+
             {error ? (
               <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
                 {error}

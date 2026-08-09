@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth-guards";
 import { generateOrderNumber } from "@/lib/format";
+import {
+  defaultPaymentMethods,
+  parseJsonArray,
+  type PaymentMethodSetting,
+} from "@/lib/cms-types";
 import { z } from "zod";
 import type { PaymentMethod } from "@prisma/client";
 
@@ -24,7 +29,8 @@ export async function GET() {
 }
 
 const orderSchema = z.object({
-  paymentMethod: z.enum(["COD", "BANK_TRANSFER"]),
+  paymentMethod: z.enum(["COD", "BANK_TRANSFER", "JAZZCASH", "EASYPAISA"]),
+  paymentReceiptUrl: z.string().optional().nullable(),
   shippingName: z.string().min(2),
   shippingPhone: z.string().min(7),
   shippingAddress: z.string().min(5),
@@ -46,6 +52,28 @@ export async function POST(req: Request) {
 
   try {
     const body = orderSchema.parse(await req.json());
+
+    const methodsRow = await prisma.siteSetting.findUnique({
+      where: { key: "paymentMethodsJson" },
+    });
+    const methods = parseJsonArray<PaymentMethodSetting>(
+      methodsRow?.value,
+      defaultPaymentMethods(),
+    );
+    const method = methods.find((m) => m.id === body.paymentMethod);
+    if (!method?.enabled) {
+      return NextResponse.json(
+        { error: "Selected payment method is not available" },
+        { status: 400 },
+      );
+    }
+    if (method.requiresReceipt && !body.paymentReceiptUrl) {
+      return NextResponse.json(
+        { error: "Please upload a payment receipt image" },
+        { status: 400 },
+      );
+    }
+
     const productIds = body.items.map((i) => i.productId);
     const products = await prisma.product.findMany({
       where: { id: { in: productIds }, published: true },
@@ -89,6 +117,7 @@ export async function POST(req: Request) {
           orderNumber: generateOrderNumber(),
           userId: gate.session.user.id,
           paymentMethod: body.paymentMethod as PaymentMethod,
+          paymentReceiptUrl: body.paymentReceiptUrl || null,
           subtotal,
           shippingFee,
           total: subtotal + shippingFee,

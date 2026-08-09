@@ -9,6 +9,7 @@ import { Statistics } from "@/components/sections/Statistics";
 import { Gallery } from "@/components/sections/Gallery";
 import { Testimonials } from "@/components/sections/Testimonials";
 import { Process } from "@/components/sections/Process";
+import { PaymentMethods } from "@/components/sections/PaymentMethods";
 import { Contact } from "@/components/sections/Contact";
 
 export default function Home() {
@@ -25,6 +26,7 @@ export default function Home() {
       <Gallery />
       <Testimonials />
       <Process />
+      <PaymentMethods />
       <Contact />
     </>
   );
