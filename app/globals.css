@@ -166,6 +166,12 @@ html.has-custom-cursor * {
   opacity: 1 !important;
 }
 
+.home-slider-prev.swiper-button-disabled,
+.home-slider-next.swiper-button-disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .featured-plants-swiper .swiper-button-prev::after,
 .featured-plants-swiper .swiper-button-next::after {
   font-size: 1.1rem;

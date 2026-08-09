@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
+import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Pagination } from "swiper/modules";
+import { Autoplay, Navigation, Pagination } from "swiper/modules";
 import { Container } from "@/components/ui/Container";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { useSiteSettings } from "@/components/providers/SiteSettingsProvider";
 
 import "swiper/css";
+import "swiper/css/navigation";
 import "swiper/css/pagination";
 
 export function HomeSlider() {
@@ -23,16 +25,24 @@ export function HomeSlider() {
   return (
     <section className="bg-background pt-24 pb-4 md:pt-28 md:pb-6">
       <Container>
-        <div className="overflow-hidden rounded-2xl border border-border bg-primary/5 shadow-soft md:rounded-3xl">
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-primary/5 shadow-soft md:rounded-3xl">
           <Swiper
             key={slides.map((s) => s.id).join("-")}
-            modules={[Autoplay, Pagination]}
+            modules={[Autoplay, Navigation, Pagination]}
             slidesPerView={1}
             spaceBetween={0}
             // loop breaks with only 2 slides — rewind keeps autoplay cycling
             rewind={multi}
             speed={900}
             watchOverflow
+            navigation={
+              multi
+                ? {
+                    prevEl: ".home-slider-prev",
+                    nextEl: ".home-slider-next",
+                  }
+                : false
+            }
             pagination={multi ? { clickable: true } : false}
             autoplay={
               !reduceMotion && multi
@@ -72,6 +82,25 @@ export function HomeSlider() {
               );
             })}
           </Swiper>
+
+          {multi ? (
+            <>
+              <button
+                type="button"
+                className="home-slider-prev absolute left-2 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/40 bg-primary/70 text-background shadow-soft backdrop-blur-sm transition hover:bg-primary md:left-4 md:size-11"
+                aria-label="Previous slide"
+              >
+                <FiChevronLeft className="size-5" />
+              </button>
+              <button
+                type="button"
+                className="home-slider-next absolute right-2 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/40 bg-primary/70 text-background shadow-soft backdrop-blur-sm transition hover:bg-primary md:right-4 md:size-11"
+                aria-label="Next slide"
+              >
+                <FiChevronRight className="size-5" />
+              </button>
+            </>
+          ) : null}
         </div>
       </Container>
     </section>
