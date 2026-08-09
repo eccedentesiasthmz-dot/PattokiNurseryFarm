@@ -17,6 +17,7 @@ import {
   type PaymentMethodSetting,
   type WalletAccount,
 } from "@/lib/cms-types";
+import { PaymentMethodIcon } from "@/components/shop/PaymentMethodIcon";
 
 export default function CheckoutPage() {
   const { data: session, status } = useSession();
@@ -187,11 +188,16 @@ export default function CheckoutPage() {
               {enabledMethods.map((method) => (
                 <label
                   key={method.id}
-                  className="flex cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2.5 text-sm transition hover:border-secondary"
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition hover:border-secondary ${
+                    paymentMethod === method.id
+                      ? "border-secondary bg-secondary/5"
+                      : "border-border"
+                  }`}
                 >
                   <input
                     type="radio"
                     name="paymentMethod"
+                    className="sr-only"
                     checked={paymentMethod === method.id}
                     onChange={() => {
                       setPaymentMethod(method.id);
@@ -199,7 +205,8 @@ export default function CheckoutPage() {
                       setReceiptPreview("");
                     }}
                   />
-                  {method.label}
+                  <PaymentMethodIcon methodId={method.id} size={36} />
+                  <span className="font-medium text-primary">{method.label}</span>
                 </label>
               ))}
             </fieldset>
