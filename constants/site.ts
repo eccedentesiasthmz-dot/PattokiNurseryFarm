@@ -18,7 +18,7 @@ export const siteConfig = {
     address:
       "Main Nursery Road, Near Pattoki Bypass, Pattoki, District Kasur, Punjab, Pakistan",
     mapEmbedUrl:
-      "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d27342.8!2d73.85!3d31.02!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3922a5c5c5c5c5c5%3A0x0!2sPattoki%2C%20Pakistan!5e0!3m2!1sen!2s!4v1700000000000!5m2!1sen!2s",
+      "https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3420.3105267844985!2d73.81508257559047!3d30.98971747446149!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMzDCsDU5JzIzLjAiTiA3M8KwNDknMDMuNiJF!5e0!3m2!1sen!2s!4v1786264556933!5m2!1sen!2s",
   },
   contact: {
     // TODO: Replace with real business numbers

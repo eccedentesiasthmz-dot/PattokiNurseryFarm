@@ -65,6 +65,18 @@ export const defaultPlantAttributes: ProductAttribute[] = [
   { label: "Warranty", value: "6-Day Damage Replacement Guarantee" },
 ];
 
+/** Accepts a bare Maps embed URL or a full <iframe …> snippet. */
+export function normalizeMapEmbedUrl(input: string | null | undefined) {
+  if (!input) return "";
+  const trimmed = input.trim();
+  const srcMatch = trimmed.match(/src=["']([^"']+)["']/i);
+  if (srcMatch?.[1]) return srcMatch[1].trim();
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return trimmed;
+  }
+  return trimmed;
+}
+
 export function generateOrderNumber() {
   const stamp = Date.now().toString(36).toUpperCase();
   const rand = Math.floor(Math.random() * 900 + 100);

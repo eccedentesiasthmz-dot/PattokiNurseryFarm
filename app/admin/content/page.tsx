@@ -12,6 +12,7 @@ import {
   type HeroSlide,
   type SocialLink,
 } from "@/lib/cms-types";
+import { normalizeMapEmbedUrl } from "@/lib/format";
 
 const textFields: { key: string; label: string; multiline?: boolean }[] = [
   { key: "siteName", label: "Site name" },
@@ -22,7 +23,11 @@ const textFields: { key: string; label: string; multiline?: boolean }[] = [
   { key: "whatsappHref", label: "WhatsApp link (wa.me)" },
   { key: "email", label: "Email" },
   { key: "address", label: "Address", multiline: true },
-  { key: "mapEmbedUrl", label: "Google Maps embed URL", multiline: true },
+  {
+    key: "mapEmbedUrl",
+    label: "Google Maps embed URL (src only, or paste full iframe)",
+    multiline: true,
+  },
   { key: "hoursWeekdays", label: "Weekday hours" },
   { key: "hoursSunday", label: "Sunday hours" },
   { key: "heroHeading", label: "Default hero heading" },
@@ -99,8 +104,10 @@ export default function AdminContentPage() {
             },
           ];
     const firstEnabled = slidesToSave.find((s) => s.enabled && s.image.trim());
+    const mapEmbedUrl = normalizeMapEmbedUrl(form.mapEmbedUrl);
     const payload = {
       ...form,
+      mapEmbedUrl,
       heroSlidesJson: JSON.stringify(slidesToSave),
       heroImage: firstEnabled?.image || "",
       socialsJson: JSON.stringify(socials),
@@ -117,7 +124,11 @@ export default function AdminContentPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    setForm((prev) => ({ ...prev, heroImage: payload.heroImage }));
+    setForm((prev) => ({
+      ...prev,
+      heroImage: payload.heroImage,
+      mapEmbedUrl,
+    }));
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   }

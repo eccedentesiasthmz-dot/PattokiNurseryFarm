@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { siteConfig } from "@/constants/site";
 import { heroContent, aboutContent } from "@/constants/content";
+import { normalizeMapEmbedUrl } from "@/lib/format";
 import {
   banksToText,
   defaultBanks,
@@ -130,7 +131,9 @@ export async function getResolvedSiteSettings(): Promise<ResolvedSiteSettings> {
     email,
     emailHref: raw.emailHref || `mailto:${email}`,
     address: raw.address,
-    mapEmbedUrl: raw.mapEmbedUrl || siteConfig.location.mapEmbedUrl,
+    mapEmbedUrl: normalizeMapEmbedUrl(
+      raw.mapEmbedUrl || siteConfig.location.mapEmbedUrl,
+    ),
     hoursWeekdays: raw.hoursWeekdays,
     hoursSunday: raw.hoursSunday,
     heroHeading,

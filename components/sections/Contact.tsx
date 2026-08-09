@@ -104,14 +104,21 @@ export function Contact() {
               </div>
 
               <div className="overflow-hidden rounded-3xl border border-border shadow-soft">
-                <iframe
-                  title={`${settings.siteName} location map`}
-                  src={settings.mapEmbedUrl}
-                  className="h-72 w-full border-0 md:h-80"
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  allowFullScreen
-                />
+                {settings.mapEmbedUrl.startsWith("http") ? (
+                  <iframe
+                    title={`${settings.siteName} location map`}
+                    src={settings.mapEmbedUrl}
+                    className="h-72 w-full border-0 md:h-80"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    allowFullScreen
+                  />
+                ) : (
+                  <div className="flex h-72 items-center justify-center bg-primary/5 px-6 text-center text-sm text-muted md:h-80">
+                    Map URL missing or invalid. Update it in Admin → Website
+                    content (Google Maps embed URL).
+                  </div>
+                )}
               </div>
             </div>
           </Reveal>
