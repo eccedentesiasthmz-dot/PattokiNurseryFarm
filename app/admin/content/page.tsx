@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
   banksToText,
   defaultBanks,
+  defaultHeroSlides,
   defaultSocials,
   parseJsonArray,
   type BankAccount,
+  type HeroSlide,
   type SocialLink,
 } from "@/lib/cms-types";
 
@@ -23,9 +25,8 @@ const textFields: { key: string; label: string; multiline?: boolean }[] = [
   { key: "mapEmbedUrl", label: "Google Maps embed URL", multiline: true },
   { key: "hoursWeekdays", label: "Weekday hours" },
   { key: "hoursSunday", label: "Sunday hours" },
-  { key: "heroHeading", label: "Hero heading" },
-  { key: "heroSubheading", label: "Hero subheading", multiline: true },
-  { key: "heroImage", label: "Hero image URL" },
+  { key: "heroHeading", label: "Default hero heading" },
+  { key: "heroSubheading", label: "Default hero subheading", multiline: true },
   { key: "aboutTitle", label: "About title" },
   { key: "aboutBody", label: "About body", multiline: true },
   { key: "shippingFee", label: "Shipping fee (PKR)" },
@@ -39,8 +40,11 @@ export default function AdminContentPage() {
   const [form, setForm] = useState<Record<string, string>>({});
   const [socials, setSocials] = useState<SocialLink[]>(defaultSocials());
   const [banks, setBanks] = useState<BankAccount[]>(defaultBanks());
+  const [slides, setSlides] = useState<HeroSlide[]>(defaultHeroSlides());
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   useEffect(() => {
     fetch("/api/settings")
@@ -49,14 +53,56 @@ export default function AdminContentPage() {
         setForm(data);
         setSocials(parseJsonArray(data.socialsJson, defaultSocials()));
         setBanks(parseJsonArray(data.bankAccountsJson, defaultBanks()));
+        const parsed = parseJsonArray<HeroSlide>(data.heroSlidesJson, []);
+        setSlides(
+          parsed.length > 0
+            ? parsed
+            : defaultHeroSlides(
+                data.heroImage,
+                data.heroHeading,
+                data.heroSubheading,
+              ),
+        );
         setLoading(false);
       });
   }, []);
 
+  async function uploadSlideImage(slideId: string, file: File) {
+    setUploadingId(slideId);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      body.append("alt", "Homepage banner");
+      const res = await fetch("/api/upload", { method: "POST", body });
+      if (!res.ok) return;
+      const media = (await res.json()) as { url: string };
+      setSlides((prev) =>
+        prev.map((s) => (s.id === slideId ? { ...s, image: media.url } : s)),
+      );
+    } finally {
+      setUploadingId(null);
+    }
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const slidesToSave =
+      slides.length > 0
+        ? slides
+        : [
+            {
+              id: newId(),
+              image: "",
+              heading: "",
+              subheading: "",
+              enabled: true,
+            },
+          ];
+    const firstEnabled = slidesToSave.find((s) => s.enabled && s.image.trim());
     const payload = {
       ...form,
+      heroSlidesJson: JSON.stringify(slidesToSave),
+      heroImage: firstEnabled?.image || "",
       socialsJson: JSON.stringify(socials),
       bankAccountsJson: JSON.stringify(banks),
       bankDetails: banksToText(banks),
@@ -71,6 +117,7 @@ export default function AdminContentPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+    setForm((prev) => ({ ...prev, heroImage: payload.heroImage }));
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   }
@@ -87,8 +134,8 @@ export default function AdminContentPage() {
             Website content & settings
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Edit contact info, hero, about text, social links, and bank accounts
-            from this UI — no code changes needed.
+            Edit banners, contact info, about text, social links, and bank
+            accounts from this UI — no code changes needed.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -98,6 +145,177 @@ export default function AdminContentPage() {
           </Button>
         </div>
       </div>
+
+      <section className="rounded-2xl border border-border bg-background p-6 shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-heading text-xl text-primary">
+              Homepage banners
+            </h3>
+            <p className="mt-1 text-sm text-muted">
+              Auto-sliding hero slides. Clear an image URL to use a gradient-only
+              slide. On the live Netlify site, use a public image URL — local
+              uploads are not kept after deploy.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              setSlides((prev) => [
+                ...prev,
+                {
+                  id: newId(),
+                  image: "",
+                  heading: "",
+                  subheading: "",
+                  enabled: true,
+                },
+              ])
+            }
+          >
+            Add slide
+          </Button>
+        </div>
+
+        <div className="mt-4 space-y-4">
+          {slides.map((slide, index) => (
+            <div
+              key={slide.id}
+              className="space-y-3 rounded-xl border border-border p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium text-primary">
+                  Slide {index + 1}
+                </p>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={slide.enabled}
+                      onChange={(e) => {
+                        const next = [...slides];
+                        next[index] = { ...slide, enabled: e.target.checked };
+                        setSlides(next);
+                      }}
+                    />
+                    Enabled
+                  </label>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setSlides((prev) => prev.filter((s) => s.id !== slide.id))
+                    }
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </div>
+
+              <label className="block text-xs font-semibold uppercase tracking-wider">
+                Image URL
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <input
+                    value={slide.image}
+                    onChange={(e) => {
+                      const next = [...slides];
+                      next[index] = { ...slide, image: e.target.value };
+                      setSlides(next);
+                    }}
+                    placeholder="https://… or /uploads/…"
+                    className="h-10 min-w-[220px] flex-1 rounded-lg border border-border px-3 text-sm font-normal normal-case tracking-normal"
+                  />
+                  <input
+                    ref={(el) => {
+                      fileRefs.current[slide.id] = el;
+                    }}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void uploadSlideImage(slide.id, file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={uploadingId === slide.id}
+                    onClick={() => fileRefs.current[slide.id]?.click()}
+                  >
+                    {uploadingId === slide.id ? "Uploading…" : "Upload"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      const next = [...slides];
+                      next[index] = { ...slide, image: "" };
+                      setSlides(next);
+                    }}
+                  >
+                    Remove image
+                  </Button>
+                </div>
+              </label>
+
+              {slide.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={slide.image}
+                  alt=""
+                  className="h-28 w-full max-w-md rounded-lg object-cover"
+                />
+              ) : (
+                <p className="text-xs text-muted">
+                  No image — this slide will show a green gradient background.
+                </p>
+              )}
+
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider">
+                  Heading (optional)
+                  <input
+                    value={slide.heading}
+                    onChange={(e) => {
+                      const next = [...slides];
+                      next[index] = { ...slide, heading: e.target.value };
+                      setSlides(next);
+                    }}
+                    placeholder="Uses default hero heading if empty"
+                    className="mt-2 h-10 w-full rounded-lg border border-border px-3 text-sm font-normal normal-case tracking-normal"
+                  />
+                </label>
+                <label className="block text-xs font-semibold uppercase tracking-wider md:col-span-2">
+                  Subheading (optional)
+                  <textarea
+                    rows={2}
+                    value={slide.subheading}
+                    onChange={(e) => {
+                      const next = [...slides];
+                      next[index] = { ...slide, subheading: e.target.value };
+                      setSlides(next);
+                    }}
+                    placeholder="Uses default hero subheading if empty"
+                    className="mt-2 w-full rounded-lg border border-border px-3 py-2 text-sm font-normal normal-case tracking-normal"
+                  />
+                </label>
+              </div>
+            </div>
+          ))}
+          {slides.length === 0 ? (
+            <p className="text-sm text-muted">
+              No slides yet. Add a slide or save with defaults after reloading.
+            </p>
+          ) : null}
+        </div>
+      </section>
 
       <section className="rounded-2xl border border-border bg-background p-6 shadow-soft">
         <h3 className="font-heading text-xl text-primary">

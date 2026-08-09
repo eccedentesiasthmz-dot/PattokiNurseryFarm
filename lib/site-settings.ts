@@ -4,9 +4,11 @@ import { heroContent, aboutContent } from "@/constants/content";
 import {
   banksToText,
   defaultBanks,
+  defaultHeroSlides,
   defaultSocials,
   parseJsonArray,
   type BankAccount,
+  type HeroSlide,
   type SocialLink,
 } from "@/lib/cms-types";
 
@@ -27,6 +29,7 @@ export type ResolvedSiteSettings = {
   heroHeading: string;
   heroSubheading: string;
   heroImage: string;
+  heroSlides: HeroSlide[];
   aboutTitle: string;
   aboutBody: string;
   shippingFee: string;
@@ -39,6 +42,7 @@ export type ResolvedSiteSettings = {
 export function defaultSiteSettings(): Record<string, string> {
   const socials = defaultSocials();
   const banks = defaultBanks();
+  const heroSlides = defaultHeroSlides();
   return {
     siteName: siteConfig.name,
     tagline: siteConfig.tagline,
@@ -56,6 +60,7 @@ export function defaultSiteSettings(): Record<string, string> {
     heroHeading: heroContent.heading,
     heroSubheading: heroContent.subheading,
     heroImage: heroContent.backgroundImage,
+    heroSlidesJson: JSON.stringify(heroSlides),
     aboutTitle: aboutContent.title,
     aboutBody: aboutContent.paragraphs.join("\n\n"),
     shippingFee: "500",
@@ -85,6 +90,30 @@ export async function getResolvedSiteSettings(): Promise<ResolvedSiteSettings> {
     raw.bankAccountsJson,
     defaultBanks(),
   );
+  const parsedSlides = parseJsonArray<HeroSlide>(raw.heroSlidesJson, []);
+  const heroHeading = raw.heroHeading || heroContent.heading;
+  const heroSubheading = raw.heroSubheading || heroContent.subheading;
+  let heroSlides: HeroSlide[];
+  if (parsedSlides.length > 0) {
+    heroSlides = parsedSlides;
+  } else if (raw.heroSlidesJson === "[]") {
+    // Admin intentionally cleared all slides — gradient-only, no stock photo fallback
+    heroSlides = [
+      {
+        id: "empty",
+        image: "",
+        heading: heroHeading,
+        subheading: heroSubheading,
+        enabled: true,
+      },
+    ];
+  } else {
+    heroSlides = defaultHeroSlides(
+      raw.heroImage || heroContent.backgroundImage,
+      heroHeading,
+      heroSubheading,
+    );
+  }
   const phone = raw.phone || siteConfig.contact.phone;
   const email = raw.email || siteConfig.contact.email;
   const whatsapp = raw.whatsapp || siteConfig.contact.whatsapp;
@@ -104,9 +133,10 @@ export async function getResolvedSiteSettings(): Promise<ResolvedSiteSettings> {
     mapEmbedUrl: raw.mapEmbedUrl || siteConfig.location.mapEmbedUrl,
     hoursWeekdays: raw.hoursWeekdays,
     hoursSunday: raw.hoursSunday,
-    heroHeading: raw.heroHeading,
-    heroSubheading: raw.heroSubheading,
+    heroHeading,
+    heroSubheading,
     heroImage: raw.heroImage,
+    heroSlides,
     aboutTitle: raw.aboutTitle,
     aboutBody: raw.aboutBody,
     shippingFee: raw.shippingFee || "500",

@@ -1,6 +1,7 @@
 import { Hero } from "@/components/sections/Hero";
 import { About } from "@/components/sections/About";
 import { Categories } from "@/components/sections/Categories";
+import { FeaturedProducts } from "@/components/sections/FeaturedProducts";
 import { WhyChooseUs } from "@/components/sections/WhyChooseUs";
 import { Landscaping } from "@/components/sections/Landscaping";
 import { PlantExport } from "@/components/sections/PlantExport";
@@ -16,6 +17,7 @@ export default function Home() {
       <Hero />
       <About />
       <Categories />
+      <FeaturedProducts />
       <WhyChooseUs />
       <Landscaping />
       <PlantExport />

@@ -1,3 +1,5 @@
+import { heroContent } from "@/constants/content";
+
 export type SocialLink = {
   id: string;
   platform: string;
@@ -12,6 +14,14 @@ export type BankAccount = {
   accountTitle: string;
   accountNumber: string;
   iban: string;
+  enabled: boolean;
+};
+
+export type HeroSlide = {
+  id: string;
+  image: string;
+  heading: string;
+  subheading: string;
   enabled: boolean;
 };
 
@@ -79,4 +89,20 @@ export function banksToText(banks: BankAccount[]) {
         `Bank: ${b.bankName}\nAccount Title: ${b.accountTitle}\nAccount No: ${b.accountNumber}\nIBAN: ${b.iban}`,
     )
     .join("\n\n");
+}
+
+export function defaultHeroSlides(
+  image = heroContent.backgroundImage,
+  heading = heroContent.heading,
+  subheading = heroContent.subheading,
+): HeroSlide[] {
+  return [
+    {
+      id: "hero-1",
+      image,
+      heading,
+      subheading,
+      enabled: true,
+    },
+  ];
 }
