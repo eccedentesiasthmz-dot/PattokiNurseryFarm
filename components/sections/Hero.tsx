@@ -1,13 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, EffectFade, Pagination } from "swiper/modules";
 import { heroContent } from "@/constants/content";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { Button } from "@/components/ui/Button";
+import { SmartImage } from "@/components/ui/SmartImage";
 import { useSiteSettings } from "@/components/providers/SiteSettingsProvider";
 import type { HeroSlide } from "@/lib/cms-types";
 
@@ -81,7 +81,7 @@ export function Hero() {
               <div className="relative flex min-h-dvh items-end overflow-hidden pb-16 pt-28 md:items-center md:pb-0 md:pt-20">
                 <div className="absolute inset-0">
                   {hasImage ? (
-                    <Image
+                    <SmartImage
                       src={slide.image}
                       alt={`${heading} nursery landscape`}
                       fill

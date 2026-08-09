@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Pagination } from "swiper/modules";
 import { Container } from "@/components/ui/Container";
+import { SmartImage } from "@/components/ui/SmartImage";
 import { useSiteSettings } from "@/components/providers/SiteSettingsProvider";
 
 import "swiper/css";
@@ -42,7 +42,7 @@ export function HomeSlider() {
             {slides.map((slide, index) => {
               const inner = (
                 <div className="relative h-full w-full">
-                  <Image
+                  <SmartImage
                     src={slide.image}
                     alt={`Promo slide ${index + 1}`}
                     fill

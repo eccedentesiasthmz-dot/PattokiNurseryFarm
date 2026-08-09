@@ -60,6 +60,7 @@ export default function AdminContentPage() {
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [uploadMessage, setUploadMessage] = useState("");
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   useEffect(() => {
@@ -99,22 +100,34 @@ export default function AdminContentPage() {
     target: "hero" | "home" = "hero",
   ) {
     setUploadingId(slideId);
+    setUploadMessage("");
     try {
       const body = new FormData();
       body.append("file", file);
       body.append("alt", "Homepage banner");
       const res = await fetch("/api/upload", { method: "POST", body });
-      if (!res.ok) return;
-      const media = (await res.json()) as { url: string };
+      const media = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !media.url) {
+        setUploadMessage(
+          media.error ||
+            "Upload failed. Use an image under 4MB, then click Save all changes.",
+        );
+        return;
+      }
       if (target === "home") {
         setHomeSlides((prev) =>
-          prev.map((s) => (s.id === slideId ? { ...s, image: media.url } : s)),
+          prev.map((s) => (s.id === slideId ? { ...s, image: media.url! } : s)),
         );
       } else {
         setSlides((prev) =>
-          prev.map((s) => (s.id === slideId ? { ...s, image: media.url } : s)),
+          prev.map((s) => (s.id === slideId ? { ...s, image: media.url! } : s)),
         );
       }
+      setUploadMessage(
+        "Image uploaded into the field. Now click Save all changes to show it on the homepage.",
+      );
+    } catch {
+      setUploadMessage("Upload failed. Check your connection and try again.");
     } finally {
       setUploadingId(null);
     }
@@ -190,6 +203,12 @@ export default function AdminContentPage() {
           </Button>
         </div>
       </div>
+
+      {uploadMessage ? (
+        <p className="rounded-xl border border-secondary/30 bg-secondary/10 px-4 py-3 text-sm text-primary">
+          {uploadMessage}
+        </p>
+      ) : null}
 
       <section className="rounded-2xl border border-border bg-background p-6 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -336,8 +355,9 @@ export default function AdminContentPage() {
               Full-screen hero banners
             </h3>
             <p className="mt-1 text-sm text-muted">
-              Auto-sliding full-bleed hero behind the brand text. Clear an image
-              URL for gradient-only. On Netlify use a public image URL.
+              Auto-sliding full-bleed hero behind the brand text. Upload an
+              image (under 4MB), wait for the URL to fill, then click{" "}
+              <strong>Save all changes</strong> — upload alone does not publish.
             </p>
           </div>
           <Button

@@ -35,15 +35,19 @@ export default function AdminMediaPage() {
     const body = new FormData();
     body.append("file", file);
     const res = await fetch("/api/upload", { method: "POST", body });
+    const data = await res.json().catch(() => ({}));
     setUploading(false);
     if (!res.ok) {
       setMessage(
-        "Upload failed. Local pe theek kaam karta hai; Netlify live pe files persist nahi hoti — public image URL use karein.",
+        data.error ||
+          "Upload failed. Use an image under 4MB and try again.",
       );
       return;
     }
     setFile(null);
-    setMessage("Uploaded. Copy URL and paste into Site Content slides.");
+    setMessage(
+      "Uploaded successfully. Copy URL and paste into Site Content, then Save.",
+    );
     load();
   }
 
