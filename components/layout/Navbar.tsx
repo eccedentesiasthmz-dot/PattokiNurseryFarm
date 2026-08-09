@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { FiMenu, FiX, FiPhone, FiShoppingCart, FiUser, FiLogOut } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
@@ -13,22 +12,10 @@ import { useSiteSettings } from "@/components/providers/SiteSettingsProvider";
 import { cn } from "@/lib/utils";
 
 export function Navbar() {
-  const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const { data: session } = useSession();
   const { count } = useCart();
   const settings = useSiteSettings();
-
-  // Transparent nav only over the dark home hero; all other pages need a solid bar
-  const isHomeHero = pathname === "/";
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [pathname]);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -38,7 +25,8 @@ export function Navbar() {
   }, [open]);
 
   const close = () => setOpen(false);
-  const solid = !isHomeHero || scrolled || open;
+  // Always solid — light home slider / shop pages made transparent nav unreadable
+  const solid = true;
   const accountHref =
     session?.user?.role === "ADMIN"
       ? "/admin"
