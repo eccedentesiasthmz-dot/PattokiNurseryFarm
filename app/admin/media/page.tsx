@@ -10,9 +10,15 @@ export default function AdminMediaPage() {
   const [items, setItems] = useState<Media[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [message, setMessage] = useState("");
 
   async function load() {
-    setItems(await fetch("/api/upload").then((r) => r.json()));
+    const res = await fetch("/api/upload");
+    if (!res.ok) {
+      setMessage("Could not load media library.");
+      return;
+    }
+    setItems(await res.json());
   }
   useEffect(() => {
     load();
@@ -20,13 +26,24 @@ export default function AdminMediaPage() {
 
   async function onUpload(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) return;
+    if (!file) {
+      setMessage("Pehle image file choose karein — phir Upload active ho jayega.");
+      return;
+    }
     setUploading(true);
+    setMessage("");
     const body = new FormData();
     body.append("file", file);
-    await fetch("/api/upload", { method: "POST", body });
-    setFile(null);
+    const res = await fetch("/api/upload", { method: "POST", body });
     setUploading(false);
+    if (!res.ok) {
+      setMessage(
+        "Upload failed. Local pe theek kaam karta hai; Netlify live pe files persist nahi hoti — public image URL use karein.",
+      );
+      return;
+    }
+    setFile(null);
+    setMessage("Uploaded. Copy URL and paste into Site Content slides.");
     load();
   }
 
@@ -37,15 +54,28 @@ export default function AdminMediaPage() {
         className="rounded-2xl border border-border bg-background p-5 shadow-soft"
       >
         <h2 className="font-heading text-xl text-primary">Upload media</h2>
+        <p className="mt-1 text-sm text-muted">
+          File choose karne ke baad hi Upload button enable hota hai. Phir URL
+          copy karke Site Content → Top home slider mein paste karein.
+        </p>
         <input
           type="file"
           accept="image/*"
-          onChange={(e) => setFile(e.target.files?.[0] || null)}
+          onChange={(e) => {
+            setFile(e.target.files?.[0] || null);
+            setMessage("");
+          }}
           className="mt-4 block w-full text-sm"
         />
+        {file ? (
+          <p className="mt-2 text-xs text-secondary">Selected: {file.name}</p>
+        ) : (
+          <p className="mt-2 text-xs text-muted">No file chosen yet.</p>
+        )}
         <Button type="submit" className="mt-4" disabled={!file || uploading}>
-          {uploading ? "Uploading…" : "Upload"}
+          {uploading ? "Uploading…" : file ? "Upload" : "Choose a file first"}
         </Button>
+        {message ? <p className="mt-3 text-sm text-muted">{message}</p> : null}
       </form>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -55,7 +85,13 @@ export default function AdminMediaPage() {
             className="overflow-hidden rounded-2xl border border-border bg-background shadow-soft"
           >
             <div className="relative aspect-[4/3]">
-              <Image src={m.url} alt={m.alt || m.filename} fill className="object-cover" sizes="300px" />
+              <Image
+                src={m.url}
+                alt={m.alt || m.filename}
+                fill
+                className="object-cover"
+                sizes="300px"
+              />
             </div>
             <div className="p-3">
               <p className="truncate text-xs text-muted">{m.filename}</p>

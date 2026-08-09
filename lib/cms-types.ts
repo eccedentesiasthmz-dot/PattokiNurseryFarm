@@ -46,6 +46,14 @@ export type HeroSlide = {
   enabled: boolean;
 };
 
+/** Contained top-of-page promo slider (not full-bleed). */
+export type HomeSlide = {
+  id: string;
+  image: string;
+  link: string;
+  enabled: boolean;
+};
+
 export function parseJsonArray<T>(raw: string | undefined | null, fallback: T[]): T[] {
   if (!raw) return fallback;
   try {
@@ -185,6 +193,17 @@ export function defaultHeroSlides(
       image,
       heading,
       subheading,
+      enabled: true,
+    },
+  ];
+}
+
+export function defaultHomeSlides(): HomeSlide[] {
+  return [
+    {
+      id: "home-1",
+      image: heroContent.backgroundImage,
+      link: "/shop",
       enabled: true,
     },
   ];

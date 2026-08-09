@@ -132,6 +132,28 @@ html.has-custom-cursor * {
   height: 2rem;
 }
 
+.home-promo-swiper {
+  height: 100%;
+}
+
+.home-promo-swiper .swiper-slide {
+  height: 100% !important;
+}
+
+.home-promo-swiper .swiper-pagination {
+  bottom: 0.75rem !important;
+}
+
+.home-promo-swiper .swiper-pagination-bullet {
+  background: rgba(248, 248, 245, 0.85) !important;
+  opacity: 0.5 !important;
+}
+
+.home-promo-swiper .swiper-pagination-bullet-active {
+  background: var(--color-accent) !important;
+  opacity: 1 !important;
+}
+
 .featured-plants-swiper .swiper-button-prev::after,
 .featured-plants-swiper .swiper-button-next::after {
   font-size: 1.1rem;

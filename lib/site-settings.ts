@@ -6,12 +6,14 @@ import {
   banksToText,
   defaultBanks,
   defaultHeroSlides,
+  defaultHomeSlides,
   defaultPaymentMethods,
   defaultSocials,
   defaultWallets,
   parseJsonArray,
   type BankAccount,
   type HeroSlide,
+  type HomeSlide,
   type PaymentMethodSetting,
   type SocialLink,
   type WalletAccount,
@@ -35,6 +37,7 @@ export type ResolvedSiteSettings = {
   heroSubheading: string;
   heroImage: string;
   heroSlides: HeroSlide[];
+  homeSlides: HomeSlide[];
   aboutTitle: string;
   aboutBody: string;
   shippingFee: string;
@@ -52,6 +55,7 @@ export function defaultSiteSettings(): Record<string, string> {
   const wallets = defaultWallets();
   const paymentMethods = defaultPaymentMethods();
   const heroSlides = defaultHeroSlides();
+  const homeSlides = defaultHomeSlides();
   return {
     siteName: siteConfig.name,
     tagline: siteConfig.tagline,
@@ -70,6 +74,7 @@ export function defaultSiteSettings(): Record<string, string> {
     heroSubheading: heroContent.subheading,
     heroImage: heroContent.backgroundImage,
     heroSlidesJson: JSON.stringify(heroSlides),
+    homeSlidesJson: JSON.stringify(homeSlides),
     aboutTitle: aboutContent.title,
     aboutBody: aboutContent.paragraphs.join("\n\n"),
     shippingFee: "500",
@@ -110,6 +115,11 @@ export async function getResolvedSiteSettings(): Promise<ResolvedSiteSettings> {
     defaultPaymentMethods(),
   );
   const parsedSlides = parseJsonArray<HeroSlide>(raw.heroSlidesJson, []);
+  const parsedHomeSlides = parseJsonArray<HomeSlide>(raw.homeSlidesJson, []);
+  const homeSlides =
+    parsedHomeSlides.length > 0 || raw.homeSlidesJson === "[]"
+      ? parsedHomeSlides
+      : defaultHomeSlides();
   const heroHeading = raw.heroHeading || heroContent.heading;
   const heroSubheading = raw.heroSubheading || heroContent.subheading;
   let heroSlides: HeroSlide[];
@@ -159,6 +169,7 @@ export async function getResolvedSiteSettings(): Promise<ResolvedSiteSettings> {
     heroSubheading,
     heroImage: raw.heroImage,
     heroSlides,
+    homeSlides,
     aboutTitle: raw.aboutTitle,
     aboutBody: raw.aboutBody,
     shippingFee: raw.shippingFee || "500",

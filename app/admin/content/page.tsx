@@ -6,12 +6,14 @@ import {
   banksToText,
   defaultBanks,
   defaultHeroSlides,
+  defaultHomeSlides,
   defaultPaymentMethods,
   defaultSocials,
   defaultWallets,
   parseJsonArray,
   type BankAccount,
   type HeroSlide,
+  type HomeSlide,
   type PaymentMethodSetting,
   type SocialLink,
   type WalletAccount,
@@ -54,6 +56,7 @@ export default function AdminContentPage() {
     defaultPaymentMethods(),
   );
   const [slides, setSlides] = useState<HeroSlide[]>(defaultHeroSlides());
+  const [homeSlides, setHomeSlides] = useState<HomeSlide[]>(defaultHomeSlides());
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
@@ -80,11 +83,21 @@ export default function AdminContentPage() {
                 data.heroSubheading,
               ),
         );
+        const parsedHome = parseJsonArray<HomeSlide>(data.homeSlidesJson, []);
+        setHomeSlides(
+          parsedHome.length > 0 || data.homeSlidesJson === "[]"
+            ? parsedHome
+            : defaultHomeSlides(),
+        );
         setLoading(false);
       });
   }, []);
 
-  async function uploadSlideImage(slideId: string, file: File) {
+  async function uploadSlideImage(
+    slideId: string,
+    file: File,
+    target: "hero" | "home" = "hero",
+  ) {
     setUploadingId(slideId);
     try {
       const body = new FormData();
@@ -93,9 +106,15 @@ export default function AdminContentPage() {
       const res = await fetch("/api/upload", { method: "POST", body });
       if (!res.ok) return;
       const media = (await res.json()) as { url: string };
-      setSlides((prev) =>
-        prev.map((s) => (s.id === slideId ? { ...s, image: media.url } : s)),
-      );
+      if (target === "home") {
+        setHomeSlides((prev) =>
+          prev.map((s) => (s.id === slideId ? { ...s, image: media.url } : s)),
+        );
+      } else {
+        setSlides((prev) =>
+          prev.map((s) => (s.id === slideId ? { ...s, image: media.url } : s)),
+        );
+      }
     } finally {
       setUploadingId(null);
     }
@@ -121,6 +140,7 @@ export default function AdminContentPage() {
       ...form,
       mapEmbedUrl,
       heroSlidesJson: JSON.stringify(slidesToSave),
+      homeSlidesJson: JSON.stringify(homeSlides),
       heroImage: firstEnabled?.image || "",
       socialsJson: JSON.stringify(socials),
       bankAccountsJson: JSON.stringify(banks),
@@ -175,12 +195,149 @@ export default function AdminContentPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-heading text-xl text-primary">
-              Homepage banners
+              Top home slider
             </h3>
             <p className="mt-1 text-sm text-muted">
-              Auto-sliding hero slides. Clear an image URL to use a gradient-only
-              slide. On the live Netlify site, use a public image URL — local
-              uploads are not kept after deploy.
+              Pehla section homepage pe — rounded corners, side margins, right→left
+              auto slide. Public image URL use karein (ya Media se upload + Copy
+              URL).
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              setHomeSlides((prev) => [
+                ...prev,
+                {
+                  id: newId(),
+                  image: "",
+                  link: "/shop",
+                  enabled: true,
+                },
+              ])
+            }
+          >
+            Add slide
+          </Button>
+        </div>
+        <div className="mt-4 space-y-4">
+          {homeSlides.map((slide, index) => (
+            <div
+              key={slide.id}
+              className="space-y-3 rounded-xl border border-border p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium text-primary">
+                  Slide {index + 1}
+                </p>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={slide.enabled}
+                      onChange={(e) => {
+                        const next = [...homeSlides];
+                        next[index] = { ...slide, enabled: e.target.checked };
+                        setHomeSlides(next);
+                      }}
+                    />
+                    Enabled
+                  </label>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setHomeSlides((prev) =>
+                        prev.filter((s) => s.id !== slide.id),
+                      )
+                    }
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </div>
+              <label className="block text-xs font-semibold uppercase tracking-wider">
+                Image URL
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <input
+                    value={slide.image}
+                    onChange={(e) => {
+                      const next = [...homeSlides];
+                      next[index] = { ...slide, image: e.target.value };
+                      setHomeSlides(next);
+                    }}
+                    placeholder="https://… or /uploads/…"
+                    className="h-10 min-w-[220px] flex-1 rounded-lg border border-border px-3 text-sm font-normal normal-case tracking-normal"
+                  />
+                  <input
+                    ref={(el) => {
+                      fileRefs.current[`home-${slide.id}`] = el;
+                    }}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void uploadSlideImage(slide.id, file, "home");
+                      e.target.value = "";
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={uploadingId === slide.id}
+                    onClick={() =>
+                      fileRefs.current[`home-${slide.id}`]?.click()
+                    }
+                  >
+                    {uploadingId === slide.id ? "Uploading…" : "Upload"}
+                  </Button>
+                </div>
+              </label>
+              {slide.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={slide.image}
+                  alt=""
+                  className="h-28 w-full max-w-md rounded-lg object-cover"
+                />
+              ) : null}
+              <label className="block text-xs font-semibold uppercase tracking-wider">
+                Click link (optional)
+                <input
+                  value={slide.link}
+                  onChange={(e) => {
+                    const next = [...homeSlides];
+                    next[index] = { ...slide, link: e.target.value };
+                    setHomeSlides(next);
+                  }}
+                  placeholder="/shop"
+                  className="mt-2 h-10 w-full rounded-lg border border-border px-3 text-sm font-normal normal-case tracking-normal"
+                />
+              </label>
+            </div>
+          ))}
+          {homeSlides.length === 0 ? (
+            <p className="text-sm text-muted">
+              No top slides — homepage slider will stay hidden until you add one.
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-background p-6 shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-heading text-xl text-primary">
+              Full-screen hero banners
+            </h3>
+            <p className="mt-1 text-sm text-muted">
+              Auto-sliding full-bleed hero behind the brand text. Clear an image
+              URL for gradient-only. On Netlify use a public image URL.
             </p>
           </div>
           <Button

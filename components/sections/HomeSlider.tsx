@@ -1,0 +1,73 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useReducedMotion } from "framer-motion";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Autoplay, Pagination } from "swiper/modules";
+import { Container } from "@/components/ui/Container";
+import { useSiteSettings } from "@/components/providers/SiteSettingsProvider";
+
+import "swiper/css";
+import "swiper/css/pagination";
+
+export function HomeSlider() {
+  const reduceMotion = useReducedMotion();
+  const { homeSlides } = useSiteSettings();
+  const slides = homeSlides.filter((s) => s.enabled && s.image.trim());
+
+  if (slides.length === 0) return null;
+
+  return (
+    <section className="bg-background pt-24 pb-4 md:pt-28 md:pb-6">
+      <Container>
+        <div className="overflow-hidden rounded-2xl border border-border bg-primary/5 shadow-soft md:rounded-3xl">
+          <Swiper
+            modules={[Autoplay, Pagination]}
+            dir="rtl"
+            loop={slides.length > 1}
+            speed={800}
+            pagination={slides.length > 1 ? { clickable: true } : false}
+            autoplay={
+              !reduceMotion && slides.length > 1
+                ? {
+                    delay: 4000,
+                    disableOnInteraction: false,
+                    reverseDirection: false,
+                  }
+                : false
+            }
+            className="home-promo-swiper aspect-[16/9] w-full sm:aspect-[21/9] md:aspect-[2.4/1]"
+          >
+            {slides.map((slide, index) => {
+              const inner = (
+                <div className="relative h-full w-full">
+                  <Image
+                    src={slide.image}
+                    alt={`Promo slide ${index + 1}`}
+                    fill
+                    priority={index === 0}
+                    className="object-cover"
+                    sizes="(max-width:1024px) 100vw, 1100px"
+                  />
+                </div>
+              );
+
+              return (
+                <SwiperSlide key={slide.id} className="!h-auto">
+                  {slide.link ? (
+                    <Link href={slide.link} className="block h-full w-full">
+                      {inner}
+                    </Link>
+                  ) : (
+                    inner
+                  )}
+                </SwiperSlide>
+              );
+            })}
+          </Swiper>
+        </div>
+      </Container>
+    </section>
+  );
+}
