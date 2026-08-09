@@ -5,11 +5,14 @@ Premium nursery website + webstore with Admin, Staff, and Customer portals.
 ## Stack
 
 - Next.js 15 · React 19 · TypeScript · Tailwind CSS
-- Prisma + SQLite (local)
+- Prisma + PostgreSQL (Neon recommended for Netlify)
 - Auth.js (NextAuth v5) credentials + roles
 - Framer Motion / GSAP / Lenis on the public storefront
 
 ## Quick start
+
+1. Copy `.env.example` → `.env` and set a Neon `DATABASE_URL` plus `AUTH_SECRET`.
+2. Then:
 
 ```bash
 npm install
@@ -19,6 +22,23 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+## Netlify production env
+
+SQLite will not work on Netlify. Create a free Postgres DB at [neon.tech](https://neon.tech), then set these in **Netlify → Site configuration → Environment variables**:
+
+| Variable | Value |
+|----------|--------|
+| `DATABASE_URL` | Neon connection string (`?sslmode=require`) |
+| `AUTH_SECRET` | Long random string (`openssl rand -base64 32`) |
+| `AUTH_URL` | `https://pattokinurseryfarm.com` |
+| `NEXTAUTH_URL` | `https://pattokinurseryfarm.com` |
+
+After deploy, seed once against the production DB:
+
+```bash
+$env:DATABASE_URL="postgresql://..."; npx prisma db push; npm run db:seed
+```
 
 ## Demo accounts
 

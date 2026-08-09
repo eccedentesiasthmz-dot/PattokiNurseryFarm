@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { categoriesContent } from "@/constants/content";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -18,32 +19,33 @@ export function Categories() {
           />
         </Reveal>
 
-        <RevealStagger className="mt-12 columns-1 gap-4 sm:columns-2 lg:columns-3">
-          {categoriesContent.items.map((category, index) => (
-            <RevealItem key={category.id} className="mb-4 break-inside-avoid">
-              <article
-                className={`group relative overflow-hidden rounded-3xl shadow-soft ${
-                  index % 4 === 0 ? "aspect-[4/5]" : "aspect-[5/4]"
-                }`}
+        <RevealStagger className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 lg:gap-4">
+          {categoriesContent.items.map((category) => (
+            <RevealItem key={category.id}>
+              <Link
+                href={`/shop?category=${category.id}`}
+                className="group block overflow-hidden rounded-2xl border border-border bg-background shadow-soft transition duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-lift"
               >
-                {/* REPLACE: Real category photos from the farm */}
-                <Image
-                  src={category.image}
-                  alt={`${category.name} plants at Pattoki Nursery Farm`}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                  className="object-cover transition-transform duration-700 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-primary/85 via-primary/20 to-transparent opacity-80 transition-opacity duration-500 group-hover:opacity-95" />
-                <div className="absolute inset-x-0 bottom-0 translate-y-2 p-5 transition-transform duration-500 group-hover:translate-y-0">
-                  <h3 className="font-heading text-2xl text-background">
-                    {category.name}
-                  </h3>
-                  <p className="mt-1 max-h-0 overflow-hidden text-sm text-background/80 opacity-0 transition-all duration-500 group-hover:max-h-20 group-hover:opacity-100">
-                    {category.description}
-                  </p>
-                </div>
-              </article>
+                <article className="relative aspect-square overflow-hidden">
+                  {/* REPLACE: Real category photos from the farm */}
+                  <Image
+                    src={category.image}
+                    alt={`${category.name} plants at Pattoki Nursery Farm`}
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 16vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-primary/80 via-primary/15 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-3">
+                    <h3 className="font-heading text-base text-background sm:text-lg">
+                      {category.name}
+                    </h3>
+                    <p className="mt-0.5 line-clamp-1 text-[11px] text-background/75">
+                      {category.description}
+                    </p>
+                  </div>
+                </article>
+              </Link>
             </RevealItem>
           ))}
         </RevealStagger>
