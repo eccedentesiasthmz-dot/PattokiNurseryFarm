@@ -1,5 +1,4 @@
 import { HomeSlider } from "@/components/sections/HomeSlider";
-import { Hero } from "@/components/sections/Hero";
 import { About } from "@/components/sections/About";
 import { Categories } from "@/components/sections/Categories";
 import { FeaturedProducts } from "@/components/sections/FeaturedProducts";
@@ -17,7 +16,6 @@ export default function Home() {
   return (
     <>
       <HomeSlider />
-      <Hero />
       <About />
       <Categories />
       <FeaturedProducts />

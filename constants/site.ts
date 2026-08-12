@@ -45,7 +45,6 @@ export const siteConfig = {
     { label: "Categories", href: "/#categories" },
     { label: "Landscaping", href: "/#landscaping" },
     { label: "Export", href: "/#export" },
-    { label: "Gallery", href: "/#gallery" },
     { label: "Contact", href: "/#contact" },
   ],
   footerLinks: [
@@ -54,7 +53,6 @@ export const siteConfig = {
     { label: "Plant Categories", href: "/#categories" },
     { label: "Landscaping Projects", href: "/#landscaping" },
     { label: "Plant Export", href: "/#export" },
-    { label: "Gallery", href: "/#gallery" },
     { label: "My Account", href: "/account" },
     { label: "Contact", href: "/#contact" },
   ],
